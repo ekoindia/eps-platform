@@ -1,6 +1,6 @@
+import { PageMeta } from "@/components/PageMeta";
 import { EKOSTORE_KYC_ID, useEkostoreUrl } from "@/lib/connect/use-ekostore";
 import { useRoleTransactionList } from "@/lib/connect/use-interactions";
-import { PageMeta } from "@/components/PageMeta";
 import { Link } from "react-router-dom";
 
 /** Heading for the states that are a message rather than the embedded sandbox. */
@@ -71,7 +71,7 @@ const KycVerification = () => {
 						<iframe
 							// Camera is not inherited by a cross-origin frame, and document
 							// capture needs it. No microphone: nothing here records audio.
-							allow="camera"
+							allow="camera; geolocation; clipboard-write; web-share"
 							// Keeps the console URL out of ekostore's logs. The token is on
 							// the `src` either way — see docs/features/connect-widget.md.
 							referrerPolicy="no-referrer"
