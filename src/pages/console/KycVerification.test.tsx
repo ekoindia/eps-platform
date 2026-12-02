@@ -63,8 +63,12 @@ describe("KycVerification", () => {
 		const src = new URL(frame()!.getAttribute("src") ?? "");
 		expect(`${src.origin}${src.pathname}`).toBe(GATEWAY);
 		expect(src.searchParams.get("access_token")).toBe("ca_full");
-		// A cross-origin frame inherits no camera, and document capture needs one.
-		expect(frame()).toHaveAttribute("allow", "camera");
+		// Delegated to the cross-origin gateway: camera for document capture,
+		// geolocation, clipboard-write and web-share for its own flows.
+		expect(frame()).toHaveAttribute(
+			"allow",
+			"camera; geolocation; clipboard-write; web-share",
+		);
 	});
 
 	it("offers the same URL as a new tab, for a frame that is refused", async () => {
