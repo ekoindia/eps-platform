@@ -18,6 +18,17 @@ import {
 	type SetupFeeQuote,
 } from "./api-pricing";
 
+/**
+ * Master switch for the Credit Card Bill Payment pricing surface.
+ *
+ * When false the /pricing tab, its FAQs, the pricing-page JSON-LD
+ * OfferCatalog, the /pricing.md section, the workbook's "Credit Card Bills"
+ * sheet and the ⌘K credit-card cost card are all omitted. The rate config and
+ * cost maths below stay intact, so flipping this back to true fully restores
+ * the product. Mirrors `CONNECTED_BANKING_ENABLED`.
+ */
+export const CREDIT_CARD_ENABLED = false;
+
 /** Flat fee per credit card bill payment (₹, excl. GST), any bill amount */
 export const CC_FEE_PER_TXN = 5;
 
@@ -83,11 +94,8 @@ export const calcCcQuote = (monthlyTxns: number): CcQuote => {
 	};
 };
 
-/**
- * Credit Card Bill Payment FAQs — sourced into the /pricing page, its
- * FAQPage JSON-LD and the generated /pricing.md markdown.
- */
-export const CC_FAQS: PricingFaq[] = [
+/** Credit Card Bill Payment FAQs as authored; consumers use `CC_FAQS`. */
+const CC_FAQS_AUTHORED: PricingFaq[] = [
 	{
 		q: "How much does credit card bill payment cost?",
 		a: `A flat **₹${CC_FEE_PER_TXN} per payment** + GST @ ${Math.round(GST_RATE * 100)}% (₹${(CC_FEE_PER_TXN * (1 + GST_RATE)).toFixed(2)} in total), whatever the bill amount.`,
@@ -101,3 +109,12 @@ export const CC_FAQS: PricingFaq[] = [
 		a: `Yes — a one-time setup fee of **₹${CC_SETUP_FEE.toLocaleString("en-IN")}** (excl. GST) for the Credit Card Bill Payment API, separate from the BBPS setup fee.`,
 	},
 ];
+
+/**
+ * Credit Card Bill Payment FAQs — sourced into the /pricing page, its
+ * FAQPage JSON-LD and the generated /pricing.md markdown. Empty while the
+ * product is disabled (`CREDIT_CARD_ENABLED`).
+ */
+export const CC_FAQS: PricingFaq[] = CREDIT_CARD_ENABLED
+	? CC_FAQS_AUTHORED
+	: [];

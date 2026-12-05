@@ -40,6 +40,7 @@ import {
 	CC_FAQS,
 	CC_FEE_PER_TXN,
 	CC_SETUP_FEE,
+	CREDIT_CARD_ENABLED,
 } from "@/lib/data/credit-card-pricing";
 import {
 	CB_BANKS,
@@ -87,11 +88,28 @@ const rateRow = (api: PricedApi): string[] => {
 };
 
 /**
+ * "This page covers …" — numbered list of the sections present, so it never
+ * names a disabled product.
+ */
+const coversSentence = (): string => {
+	const parts = [
+		"Verification API pricing (a cost you pay per call)",
+		"Payments & BC commissions for DMT, AePS, UPI Cash Withdrawal and BBPS (which EARN you a commission per transaction)",
+		CREDIT_CARD_ENABLED &&
+			"Credit Card Bill Payment fees (a cost you pay per payment)",
+		CONNECTED_BANKING_ENABLED && "Connected Banking charges",
+	]
+		.filter((part): part is string => Boolean(part))
+		.map((part, i) => `(${i + 1}) ${part}`);
+	const last = parts.pop();
+	return `This page covers ${parts.join(", ")}${parts.length > 1 ? "," : ""} and ${last}.`;
+};
+
+/**
  * Render `/pricing.md` — the full rate card for ALL products, mirroring the
  * HTML `/pricing` page: verification APIs (cost), DMT/AePS/BBPS commissions
- * (earnings), Credit Card Bill Payment fees (cost) and — when
- * `CONNECTED_BANKING_ENABLED` — Connected Banking
- * charges. The interactive calculators are HTML-only, so this document carries
+ * (earnings) and — when `CREDIT_CARD_ENABLED` / `CONNECTED_BANKING_ENABLED` —
+ * Credit Card Bill Payment fees and Connected Banking charges (both costs). The interactive calculators are HTML-only, so this document carries
  * the complete tables, notes and FAQs.
  *
  * Pure function — no filesystem or network access — so it can be unit-tested.
@@ -117,9 +135,7 @@ export function renderPricingMarkdown(): string {
 			: SETUP_FEE_DISCOUNTED
 				? `Transparent, pay-per-use API pricing. ${SETUP_FEE_DISCOUNT_PERCENT}% off the one-time setup fee for a limited time. No monthly minimums. Pay only for successful verifications.`
 				: "Transparent, pay-per-use API pricing. No monthly minimums. Pay only for successful verifications.",
-		CONNECTED_BANKING_ENABLED
-			? "This page covers (1) Verification API pricing (a cost you pay per call), (2) Payments & BC commissions for DMT, AePS, UPI Cash Withdrawal and BBPS (which EARN you a commission per transaction), (3) Credit Card Bill Payment fees (a cost you pay per payment), and (4) Connected Banking charges."
-			: "This page covers (1) Verification API pricing (a cost you pay per call), (2) Payments & BC commissions for DMT, AePS, UPI Cash Withdrawal and BBPS (which EARN you a commission per transaction), and (3) Credit Card Bill Payment fees (a cost you pay per payment).",
+		coversSentence(),
 		`Interactive pricing calculators (pick APIs, set monthly volumes, see your estimated cost or earnings) are available on the HTML page: ${canonical}`,
 		gettingStartedNotice(),
 		h2("Verification API Rate Card"),
@@ -229,19 +245,21 @@ export function renderPricingMarkdown(): string {
 		`Operator-wise commission for 100+ BBPS billers is available in the downloadable Excel rate card: ${SITE_URL}/eps-pricing-calculator.xlsx`,
 	);
 
-	// ---- Credit Card Bill Payment (a cost, unlike the BBPS commissions) ----
-	blocks.push(
-		h2("Credit Card Bill Payment Pricing"),
-		"Credit Card Bill Payment is a cost you pay per payment (like verification APIs), not a commission product — unlike the other BBPS categories above.",
-		markdownTable(
-			["Charge", "Amount (INR, excl. GST)"],
-			[
-				["Fee per payment (any bill amount)", formatAmount(CC_FEE_PER_TXN)],
-				["One-time setup fee", formatAmount(CC_SETUP_FEE)],
-			],
-		),
-		`The setup fee is separate from the BBPS setup fee. GST @ ${Math.round(GST_RATE * 100)}% applies to both charges.`,
-	);
+	// ---- Credit Card Bill Payment (a cost; omitted while disabled) ----
+	if (CREDIT_CARD_ENABLED) {
+		blocks.push(
+			h2("Credit Card Bill Payment Pricing"),
+			"Credit Card Bill Payment is a cost you pay per payment (like verification APIs), not a commission product — unlike the other BBPS categories above.",
+			markdownTable(
+				["Charge", "Amount (INR, excl. GST)"],
+				[
+					["Fee per payment (any bill amount)", formatAmount(CC_FEE_PER_TXN)],
+					["One-time setup fee", formatAmount(CC_SETUP_FEE)],
+				],
+			),
+			`The setup fee is separate from the BBPS setup fee. GST @ ${Math.round(GST_RATE * 100)}% applies to both charges.`,
+		);
+	}
 
 	// ---- Connected Banking (omitted while the product is disabled) ----
 	if (CONNECTED_BANKING_ENABLED) {
@@ -265,7 +283,9 @@ export function renderPricingMarkdown(): string {
 			`All listed rates exclude GST, charged at ${Math.round(GST_RATE * 100)}%.`,
 			"Billing is per successful API call — failed or errored calls are not charged.",
 			"No monthly minimums and no lock-in.",
-			`One-time setup fee: ${formatAmount(VERIFICATION_SETUP_FEE)} per verification API, ${formatAmount(BC_SETUP_FEE)} per BC/Payments API family (DMT, AePS, BBPS) and ${formatAmount(CC_SETUP_FEE)} for Credit Card Bill Payment, excl. GST.`,
+			CREDIT_CARD_ENABLED
+				? `One-time setup fee: ${formatAmount(VERIFICATION_SETUP_FEE)} per verification API, ${formatAmount(BC_SETUP_FEE)} per BC/Payments API family (DMT, AePS, BBPS) and ${formatAmount(CC_SETUP_FEE)} for Credit Card Bill Payment, excl. GST.`
+				: `One-time setup fee: ${formatAmount(VERIFICATION_SETUP_FEE)} per verification API and ${formatAmount(BC_SETUP_FEE)} per BC/Payments API family (DMT, AePS, BBPS), excl. GST.`,
 			...(SETUP_FEE_DISCOUNT_PERCENT >= 100
 				? [
 						"Setup fees are currently waived as a limited-time offer (₹0 to activate).",
@@ -287,7 +307,7 @@ export function renderPricingMarkdown(): string {
 		h2("FAQs"),
 	);
 
-	// CB_FAQS is empty while Connected Banking is disabled.
+	// CC_FAQS / CB_FAQS are empty while their product is disabled.
 	for (const faq of [
 		...PRICING_FAQS,
 		...DMT_FAQS,

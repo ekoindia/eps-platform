@@ -1,5 +1,6 @@
 import type { Worksheet } from "exceljs";
 import { CONNECTED_BANKING_ENABLED } from "../../src/lib/data/connected-banking-pricing";
+import { CREDIT_CARD_ENABLED } from "../../src/lib/data/credit-card-pricing";
 import {
 	HEADER_FILL,
 	NAVY,
@@ -38,6 +39,7 @@ const TOC: { sheet: string; purpose: string; enabled?: boolean }[] = [
 		sheet: SHEETS.creditCard,
 		purpose:
 			"Estimate your monthly COST for credit card bill payments — a flat fee per payment, plus a one-time setup fee.",
+		enabled: CREDIT_CARD_ENABLED,
 	},
 	{
 		sheet: SHEETS.connectedBanking,
@@ -51,7 +53,8 @@ const TOC: { sheet: string; purpose: string; enabled?: boolean }[] = [
 	},
 	{
 		sheet: SHEETS.paymentsRateCard,
-		purpose: "Static reference: AePS and UPI Cash Withdrawal commissions and BBPS category rates.",
+		purpose:
+			"Static reference: AePS and UPI Cash Withdrawal commissions and BBPS category rates.",
 	},
 	{
 		sheet: SHEETS.bbpsOperators,
@@ -84,8 +87,11 @@ export async function buildIndexSheet(
 		ws,
 		row,
 		"B",
-		"Offline companion to the live pricing page. Covers verification APIs (a cost you pay per call) " +
-			"DMT / AePS / UPI Cash Withdrawal / BBPS (which pay YOU a commission per transaction), credit card bill payments (a fee per payment)" +
+		"Offline companion to the live pricing page. Covers verification APIs (a cost you pay per call), " +
+			"DMT / AePS / UPI Cash Withdrawal / BBPS (which pay YOU a commission per transaction)" +
+			(CREDIT_CARD_ENABLED
+				? ", credit card bill payments (a fee per payment)"
+				: "") +
 			(CONNECTED_BANKING_ENABLED ? " and Connected Banking." : "."),
 	);
 	row++;

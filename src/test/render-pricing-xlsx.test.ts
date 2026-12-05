@@ -46,6 +46,7 @@ import {
 	CC_DEFAULT_TXNS,
 	CC_FEE_PER_TXN,
 	CC_SETUP_FEE,
+	CREDIT_CARD_ENABLED,
 } from "@/lib/data/credit-card-pricing";
 import { BBPS_OPERATORS } from "@/lib/data/bbps-operators";
 import { SITE_URL } from "@/lib/config/site";
@@ -56,7 +57,7 @@ const SHEET_ORDER = [
 	"Verification Calculator",
 	"DMT Calculator",
 	"Payments Earnings",
-	"Credit Card Bills",
+	...(CREDIT_CARD_ENABLED ? ["Credit Card Bills"] : []),
 	...(CONNECTED_BANKING_ENABLED ? ["Connected Banking"] : []),
 	"Verification Rate Card",
 	"Payments Rate Card",
@@ -153,27 +154,38 @@ describe("renderPricingXlsx", () => {
 		expect(workbook.worksheets.map((ws) => ws.name)).toEqual(SHEET_ORDER);
 	});
 
-	it("prices credit card bills as a flat fee with a discounted, volume-gated setup fee", () => {
-		const sheet = workbook.getWorksheet("Credit Card Bills")!;
-		const formulas: string[] = [];
-		sheet.eachRow((row) =>
-			row.eachCell((cell) => {
-				if (cell.formula) formulas.push(cell.formula);
-			}),
-		);
-		expect(formulas).toContain(String(CC_FEE_PER_TXN));
-		expect(formulas.some((f) => f.includes(`*${GST_RATE}`))).toBe(true);
-		// Mirrors calcCcQuote: no setup fee at zero payments, discount applied.
-		const netFactor = (100 - SETUP_FEE_DISCOUNT_PERCENT) / 100;
-		expect(
-			formulas.some((f) =>
-				new RegExp(`^IF\\(B\\d+>0,${CC_SETUP_FEE},0\\)\\*${netFactor}$`).test(
-					f,
+	it.skipIf(!CREDIT_CARD_ENABLED)(
+		"prices credit card bills as a flat fee with a discounted, volume-gated setup fee",
+		() => {
+			const sheet = workbook.getWorksheet("Credit Card Bills")!;
+			const formulas: string[] = [];
+			sheet.eachRow((row) =>
+				row.eachCell((cell) => {
+					if (cell.formula) formulas.push(cell.formula);
+				}),
+			);
+			expect(formulas).toContain(String(CC_FEE_PER_TXN));
+			expect(formulas.some((f) => f.includes(`*${GST_RATE}`))).toBe(true);
+			// Mirrors calcCcQuote: no setup fee at zero payments, discount applied.
+			const netFactor = (100 - SETUP_FEE_DISCOUNT_PERCENT) / 100;
+			expect(
+				formulas.some((f) =>
+					new RegExp(`^IF\\(B\\d+>0,${CC_SETUP_FEE},0\\)\\*${netFactor}$`).test(
+						f,
+					),
 				),
-			),
-		).toBe(true);
-		expect(cellTexts(index)).toContain("Credit Card Bills");
-	});
+			).toBe(true);
+			expect(cellTexts(index)).toContain("Credit Card Bills");
+		},
+	);
+
+	it.runIf(!CREDIT_CARD_ENABLED)(
+		"omits the Credit Card Bills sheet and its Index row when disabled",
+		() => {
+			expect(workbook.getWorksheet("Credit Card Bills")).toBeUndefined();
+			expect(cellTexts(index).join("\n")).not.toMatch(/credit card/i);
+		},
+	);
 
 	it.runIf(!CONNECTED_BANKING_ENABLED)(
 		"omits the Connected Banking sheet and its Index row when disabled",

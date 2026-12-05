@@ -1,5 +1,6 @@
 import { GLOBAL_FAQS } from "@/lib/data/common-faqs";
 import { CONNECTED_BANKING_ENABLED } from "@/lib/data/connected-banking-pricing";
+import { CREDIT_CARD_ENABLED } from "@/lib/data/credit-card-pricing";
 import {
 	faqPageJsonLd,
 	generateFaqJsonLd,
@@ -121,11 +122,23 @@ describe("generatePricingJsonLd", () => {
 		},
 	);
 
-	it("emits the Credit Card Bill Payment OfferCatalog", () => {
-		const json = graphJson();
-		expect(json).toContain("#credit-card-offers");
-		expect(json).toContain('"price":"5.00"');
-	});
+	it.skipIf(!CREDIT_CARD_ENABLED)(
+		"emits the Credit Card Bill Payment OfferCatalog while the product is enabled",
+		() => {
+			const json = graphJson();
+			expect(json).toContain("#credit-card-offers");
+			expect(json).toContain('"price":"5.00"');
+		},
+	);
+
+	it.runIf(!CREDIT_CARD_ENABLED)(
+		"emits no Credit Card Bill Payment offers while the product is disabled",
+		() => {
+			const json = graphJson();
+			expect(json).not.toContain("#credit-card-offers");
+			expect(json).not.toMatch(/credit card/i);
+		},
+	);
 
 	it.skipIf(!CONNECTED_BANKING_ENABLED)(
 		"emits the Connected Banking OfferCatalog while the product is enabled",

@@ -15,7 +15,7 @@ One page, five client-side tabs:
    payment is CHARGED a flat fee per payment (₹5 + GST), unlike the other
    BBPS categories, which earn a commission — so it is not in
    `BBPS_CATEGORIES` (moved out 2026-10-22; it is also becoming its own API,
-   separate from BBPS).
+   separate from BBPS). **Currently disabled** (2026-12) — see below.
 5. **Connected Banking** — COST calculator (one-time setup per bank per user
    - per-transaction charges). **Currently disabled** — see below.
 
@@ -203,6 +203,18 @@ links drop that line (the `pay=` parser ignores unknown ids). Surfaces:
 the tab, `CC_FAQS`, the `#credit-card-offers` JSON-LD `OfferCatalog`, the
 `/pricing.md` section, the workbook's "Credit Card Bills" sheet and the ⌘K
 palette (`credit card …` → a cost card linking to `?tab=credit-card&cc=…`).
+
+`CREDIT_CARD_ENABLED` is the master switch (currently `false`, since
+2026-12), mirroring `CONNECTED_BANKING_ENABLED`. While false every surface
+above is omitted: `PricingPage` passes `creditCard={undefined}` so the tab and
+panel drop out (a `?tab=credit-card` link falls back to Verification and the
+stale key is stripped); `CC_FAQS` is `[]`; the JSON-LD catalog, the `.md`
+section, the setup-fee note's CC clause, the "This page covers" item, the
+workbook sheet and its Index row are skipped; and the ⌘K query still resolves
+to `credit-card` (so no BBPS commission claims it) but answers with the
+generic calculator card. Tests pair `skipIf(!CREDIT_CARD_ENABLED)` /
+`runIf(!CREDIT_CARD_ENABLED)` like Connected Banking's. Flip to `true` to
+restore everything; the fee config and maths are untouched.
 
 ### Connected Banking (`src/lib/data/connected-banking-pricing.ts`)
 
