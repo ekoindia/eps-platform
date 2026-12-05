@@ -117,7 +117,7 @@ const API_PRODUCTS_DATA = [
 		name: "PAN Verification",
 		slug: "pan-verification-api",
 		category: "verification",
-		shortDesc: "Full PAN identity fetch in <2 seconds",
+		shortDesc: "Real-time PAN, name & DOB match",
 	},
 	{
 		id: "aadhaar",

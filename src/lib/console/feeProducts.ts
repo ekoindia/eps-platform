@@ -4,9 +4,9 @@
  *
  * Derived from the pricing registry rather than the product catalogue, because
  * the fee is charged the way pricing is charged: **per verification API**, not
- * per product page. A partner who bought PAN Lite and PAN Advanced owes two
- * fees, so the picker has to offer them as two rows — which is exactly the
- * granularity `PRICED_APIS` already has, and `API_PRODUCTS` does not.
+ * per product page. A partner who bought penny-drop and bulk bank
+ * verification owes two fees, so the picker has to offer them as two rows —
+ * which is exactly the granularity `PRICED_APIS` already has, and `API_PRODUCTS` does not.
  */
 import {
 	buildSetupFeeQuote,

@@ -398,14 +398,37 @@ describe("renderProductsIndexText", () => {
 		expect(txt).not.toContain("Notes: —");
 	});
 
-	it("compresses verification pricing to one line per variant", () => {
+	it("renders a single-variant product's price inline", () => {
+		// `pan` has one shown priced row (PAN Lite) since its other variants
+		// were disabled.
+		expect(txt).toContain("₹1.20 per verification.");
+	});
+
+	it("compresses multi-variant pricing to one line per variant", () => {
+		// Live rate card: `bank` has several rows, one of them bulk.
+		const bankProduct: ApiProductRef = {
+			id: "bank",
+			name: "Bank Account Verification",
+			slug: "bank-verification-api",
+			category: "verification",
+			shortDesc: "Penny-drop bank account validation",
+		};
+		const bankTxt = renderProductsIndexText(
+			[bankProduct],
+			{ bank: makePage({}) },
+			COMMON_FAQS,
+			{},
+		);
 		// "Name: rate" on a single line, no stacked Rate:/Billing unit: lines.
-		expect(txt).toMatch(/ {2}\d+\. PAN[^\n]*: ₹\d/);
-		expect(txt).not.toContain("Billing unit:");
+		expect(bankTxt).toMatch(/ {2}\d+\. [^\n]*: ₹\d/);
+		expect(bankTxt).not.toContain("Billing unit:");
 		// the implied per-verification unit is dropped
-		expect(txt).not.toContain(": ₹1.20 per verification");
+		expect(bankTxt).not.toMatch(/: ₹[\d.]+ per verification/);
 		// bulk variants keep their "*" marker and share one footnote
-		expect(txt).toContain("  * billed per record in bulk requests");
+		expect(bankTxt).toMatch(/\*: ₹\d/);
+		expect(
+			bankTxt.split("  * billed per record in bulk requests").length - 1,
+		).toBe(1);
 	});
 
 	it("drops the markdown link and comma-joins the links line", () => {

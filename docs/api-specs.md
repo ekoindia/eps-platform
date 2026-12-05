@@ -23,7 +23,7 @@ once and composed; each API entry declares only what is unique to it.
 
 ```
 one product (api-products.ts)  ──<  many APIs (api-specs.ts)
-   e.g. "pan"                         pan-lite, pan-advanced, pan-bulk-verify
+   e.g. "bank"                        bank-account-verification, bulk-bank-account-verification
 ```
 
 `ApiSpec.productId` is a foreign key into `API_PRODUCTS` (`api-products.ts`).
@@ -339,11 +339,21 @@ that way — there is no runtime accessor for disabled specs, by design.
 | Another spec's `responseTypes[].next`                                                    | `assertResponseTypeSlugs` throws at build |
 | A curated `relatedLinks[].slug`                                                          | asserted in `docs-registry.test.ts`       |
 | A hard-coded `API_SPECS_MAP["<id>"]` (e.g. the `/docs` showcase spec, code-sample tests) | becomes `undefined` — update the caller   |
+| A `PricedApi.specId` in `api-pricing.ts` (rate-card row)                                 | `spec-prices.test.ts` — set `disabled: true` on the row |
 
 Loud failure is deliberate: a half-removed endpoint leaving a recipe with a
 missing step is exactly the drift these guards exist to catch. Note this is a
 different mechanism from the `-status` convention, which only hides async-job
 pollers from the _marketing_ surface while keeping their docs pages.
+
+Hand-written marketing copy (product-page hero/FAQ in `api-product-pages.ts`,
+`industries.ts` / `solutions.ts` chips and blurbs, standalone pages) is not
+derived from specs — scrub names and capability claims by hand; add removed
+chip names to `STALE_DISPLAY_CHIPS` in `curated-api-refs.test.ts`.
+
+Currently disabled: `bbps-transaction-status` (alias of `transaction-inquiry`);
+`pan-fetch`, `pan-advanced`, `pan-bulk-verify`, `pan-bulk-status`
+(discontinued by the provider, 2026-12).
 
 ## Data provenance & caveat
 

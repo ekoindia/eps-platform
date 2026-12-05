@@ -1,6 +1,9 @@
 import { buildEngine } from "@/lib/search-engine";
 import { DMT_DEFAULT_INPUT, calcDmtQuote } from "@/lib/data/dmt-pricing";
-import { calcCcQuote } from "@/lib/data/credit-card-pricing";
+import {
+	CREDIT_CARD_ENABLED,
+	calcCcQuote,
+} from "@/lib/data/credit-card-pricing";
 import { calcEarningsQuote } from "@/lib/data/payments-pricing";
 import { formatINR } from "@/lib/utils";
 import { describe, expect, it } from "vitest";
@@ -102,20 +105,39 @@ describe("resolveAction → estimate_earnings (real pricing data)", () => {
 		expect(card?.title).toContain(formatINR(quote.total, 0));
 	});
 
-	it("answers credit card with its fee, never a commission", () => {
-		const card = resolveAction(
-			engine,
-			"credit card bill commission for 200 payments",
-		);
-		expect(card).toMatchObject({
-			id: "action:estimate_earnings:credit-card",
-			badge: "Cost",
-			primary: {
-				href: "/pricing?tab=credit-card&cc=200#credit-card-calculator",
-			},
-		});
-		expect(card?.title).toContain(formatINR(calcCcQuote(200).monthlyTotal, 0));
-	});
+	it.skipIf(!CREDIT_CARD_ENABLED)(
+		"answers credit card with its fee, never a commission",
+		() => {
+			const card = resolveAction(
+				engine,
+				"credit card bill commission for 200 payments",
+			);
+			expect(card).toMatchObject({
+				id: "action:estimate_earnings:credit-card",
+				badge: "Cost",
+				primary: {
+					href: "/pricing?tab=credit-card&cc=200#credit-card-calculator",
+				},
+			});
+			expect(card?.title).toContain(
+				formatINR(calcCcQuote(200).monthlyTotal, 0),
+			);
+		},
+	);
+
+	it.runIf(!CREDIT_CARD_ENABLED)(
+		"answers credit card with the generic calculator while disabled, never a commission",
+		() => {
+			const card = resolveAction(
+				engine,
+				"credit card bill commission for 200 payments",
+			);
+			expect(card).toMatchObject({
+				id: "action:estimate_earnings:calculator",
+			});
+			expect(JSON.stringify(card)).not.toContain("credit-card");
+		},
+	);
 
 	it("uses the calculator's defaults for numbers the query leaves out", () => {
 		expect(

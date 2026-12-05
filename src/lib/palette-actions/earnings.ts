@@ -4,7 +4,11 @@ import {
 	clampDmtAmount,
 	serializeDmtInput,
 } from "@/lib/data/dmt-pricing";
-import { CC_DEFAULT_TXNS, calcCcQuote } from "@/lib/data/credit-card-pricing";
+import {
+	CC_DEFAULT_TXNS,
+	CREDIT_CARD_ENABLED,
+	calcCcQuote,
+} from "@/lib/data/credit-card-pricing";
 import {
 	EARNINGS_PRODUCTS,
 	EARNINGS_PRODUCTS_MAP,
@@ -167,8 +171,10 @@ export function resolveEstimateEarnings(detected: DetectedIntent): ActionCard {
 	}
 
 	// A cost, not earnings: answer with the fee so a credit card query never
-	// lands on another product's commission estimate.
-	if (product === CREDIT_CARD) {
+	// lands on another product's commission estimate. While the product is
+	// disabled the query still resolves to CREDIT_CARD (so no BBPS commission
+	// claims it) and falls through to the generic calculator card below.
+	if (product === CREDIT_CARD && CREDIT_CARD_ENABLED) {
 		const quote = calcCcQuote(txns ?? CC_DEFAULT_TXNS);
 		return {
 			...base,

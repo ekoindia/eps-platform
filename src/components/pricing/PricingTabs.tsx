@@ -45,8 +45,8 @@ export interface PricingTabsProps {
 	dmt: ReactNode;
 	/** Tab 3 — AePS & BBPS (earnings calculator + rate card) */
 	payments: ReactNode;
-	/** Tab 4 — Credit Card Bill Payment (cost calculator + rate card) */
-	creditCard: ReactNode;
+	/** Tab 4 — Credit Card Bill Payment (cost calculator). Omit to hide the tab. */
+	creditCard?: ReactNode;
 	/** Tab 5 — Connected Banking (cost calculator). Omit to hide the tab. */
 	banking?: ReactNode;
 }
@@ -60,7 +60,8 @@ export interface PricingTabsProps {
  * position:fixed mobile summary bar.
  *
  * A panel prop left undefined drops both its content and its tab trigger — that
- * is how a product is switched off (see `CONNECTED_BANKING_ENABLED`). A `?tab=`
+ * is how a product is switched off (see `CONNECTED_BANKING_ENABLED`,
+ * `CREDIT_CARD_ENABLED`). A `?tab=`
  * pointing at a hidden or unknown tab falls back to "verification" and the stale
  * key is stripped from the URL.
  *

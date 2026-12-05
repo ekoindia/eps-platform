@@ -311,9 +311,9 @@ export const SOLUTIONS_LIST: SolutionData[] = [
 		packApis: [
 			{
 				apiId: "pan",
-				nameOverride: "PAN Verification (Advanced)",
-				what: "Fetch full borrower identity including name, DOB, and PAN status in <2 seconds.",
-				why: "The first verification in every lending journey — confirms identity and links to income data.",
+				nameOverride: "PAN Verification",
+				what: "Verify the borrower's PAN status, name and DOB match, and Aadhaar seeding in <2 seconds.",
+				why: "The first verification in every lending journey — confirms identity before income checks.",
 			},
 			{
 				apiId: "bank",
@@ -362,7 +362,7 @@ export const SOLUTIONS_LIST: SolutionData[] = [
 			{ step: 1, label: "Mobile OTP — authenticate borrower" },
 			{
 				step: 2,
-				label: "PAN Advanced — fetch identity & status",
+				label: "PAN Verification — confirm identity & status",
 				apiId: "pan",
 			},
 			{
@@ -665,8 +665,8 @@ export const SOLUTIONS_LIST: SolutionData[] = [
 			},
 			{
 				apiId: "pan",
-				nameOverride: "PAN Verification (Advanced)",
-				what: "Fetch promoter identity, PAN category, and cross-link to business PAN.",
+				nameOverride: "PAN Verification",
+				what: "Verify the promoter's PAN status, name and DOB match, and Aadhaar seeding.",
 				why: "Links the business identity to the promoter — essential for sole proprietors and personal-guarantee lending.",
 			},
 			{

@@ -19,7 +19,7 @@ import { docHrefForSlug } from "./docs-registry";
 
 /**
  * Helper APIs that poll the status of a bulk/async verification job. Their ids
- * end in `-status` (e.g. `pan-bulk-status`). They are hidden from product-page
+ * end in `-status` (e.g. `digilocker-verification-status`). They are hidden from product-page
  * UI (top tags, sample request/response, "what can you verify") since they are
  * not standalone verification products.
  */

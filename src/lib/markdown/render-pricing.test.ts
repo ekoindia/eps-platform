@@ -1,4 +1,8 @@
-import { CC_FAQS, CC_FEE_PER_TXN } from "@/lib/data/credit-card-pricing";
+import {
+	CC_FAQS,
+	CC_FEE_PER_TXN,
+	CREDIT_CARD_ENABLED,
+} from "@/lib/data/credit-card-pricing";
 import { describe, expect, it } from "vitest";
 import { renderPricingMarkdown } from "@/lib/markdown/render-pricing";
 import {
@@ -82,15 +86,30 @@ describe("renderPricingMarkdown", () => {
 		expect(md).toContain("https://eps.eko.in/eps-pricing-calculator.xlsx");
 	});
 
-	it("renders Credit Card Bill Payment as a fee, not a BBPS commission", () => {
-		expect(md).toContain("## Credit Card Bill Payment Pricing");
-		expect(md).toContain(
-			`| Fee per payment (any bill amount) | ₹${CC_FEE_PER_TXN} |`,
-		);
+	it("never lists Credit Card Bill Payment as a BBPS commission", () => {
 		expect(BBPS_CATEGORIES.map((c) => c.name)).not.toContain(
 			"Credit Card Bill Payment",
 		);
 	});
+
+	it.skipIf(!CREDIT_CARD_ENABLED)(
+		"renders Credit Card Bill Payment as a fee when the product is enabled",
+		() => {
+			expect(md).toContain("## Credit Card Bill Payment Pricing");
+			expect(md).toContain(
+				`| Fee per payment (any bill amount) | ₹${CC_FEE_PER_TXN} |`,
+			);
+		},
+	);
+
+	it.runIf(!CREDIT_CARD_ENABLED)(
+		"omits Credit Card Bill Payment entirely when the product is disabled",
+		() => {
+			// Section, rate table, setup-fee note, "covers" line and FAQs.
+			expect(md).not.toMatch(/credit card/i);
+			expect(CC_FAQS).toEqual([]);
+		},
+	);
 
 	it.skipIf(!CONNECTED_BANKING_ENABLED)(
 		"renders the Connected Banking section when the product is enabled",

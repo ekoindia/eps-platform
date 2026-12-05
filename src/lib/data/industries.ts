@@ -206,7 +206,7 @@ export const INDUSTRIES_LIST: IndustryData[] = [
 				description:
 					"Everything a digital lender needs to onboard a borrower in under 90 seconds.",
 				apis: [
-					"PAN Advanced",
+					"PAN Verification",
 					"Bank Verification",
 					"DigiLocker",
 					"Aadhaar Verification",
@@ -221,7 +221,7 @@ export const INDUSTRIES_LIST: IndustryData[] = [
 					"Assess MSME creditworthiness using GST filing patterns, ITR history, and bank account validation — no traditional credit score required.",
 				apis: [
 					"GSTIN Verify",
-					"PAN Advanced",
+					"PAN Verification",
 					"Bank Verification",
 					"GST Verification",
 				],
@@ -230,8 +230,8 @@ export const INDUSTRIES_LIST: IndustryData[] = [
 		apiGrid: [
 			{
 				apiId: "pan",
-				name: "PAN Verification (Advanced)",
-				description: "Fetch full borrower identity in <2 seconds",
+				name: "PAN Verification",
+				description: "Verify borrower PAN, name and DOB in <2 seconds",
 				href: "/products/pan-verification-api",
 				relevance: "H",
 			},
@@ -349,7 +349,7 @@ export const INDUSTRIES_LIST: IndustryData[] = [
 				situation:
 					"A bank partnering with a fintech lender under RBI co-lending guidelines must verify every borrower in a 50,000-loan portfolio.",
 				integration:
-					"They use Bulk PAN + Bulk Bank Account Verification to reconcile the portfolio overnight.",
+					"They run PAN Verification alongside Bulk Bank Account Verification to reconcile the portfolio overnight.",
 				outcome:
 					"Monthly compliance reporting that took 2 weeks now takes 2 hours.",
 			},
@@ -487,7 +487,7 @@ export const INDUSTRIES_LIST: IndustryData[] = [
 				slug: "lending-kyc-pack",
 				name: "Lending KYC Pack",
 				description: "Full borrower KYC for group and individual loans.",
-				apis: ["PAN Advanced", "Bank Verification", "DigiLocker", "ITR"],
+				apis: ["PAN Verification", "Bank Verification", "DigiLocker", "ITR"],
 			},
 			{
 				slug: "rural-financial-services-pack",
@@ -1886,7 +1886,7 @@ export const INDUSTRIES_LIST: IndustryData[] = [
 				description:
 					"Embed a complete borrower verification flow — OTP, PAN, bank, DigiLocker, GST — into your lending or credit SaaS.",
 				apis: [
-					"PAN Advanced",
+					"PAN Verification",
 					"Bank Verification",
 					"DigiLocker",
 					"GST Verification",
@@ -1912,7 +1912,7 @@ export const INDUSTRIES_LIST: IndustryData[] = [
 					"Embed alternative credit scoring using GST + ITR data into your fintech or accounting SaaS.",
 				apis: [
 					"GST Verification",
-					"PAN Advanced",
+					"PAN Verification",
 					"Bank Verification",
 					"DigiLocker",
 				],
@@ -2370,7 +2370,7 @@ export const INDUSTRIES_LIST: IndustryData[] = [
 				question:
 					"Can I run bulk seller verification for a marketplace migration?",
 				answer:
-					"Yes. Bulk PAN and bank account verification support async batch processing with webhooks. Batches of 50,000 complete in 2–4 hours.",
+					"Yes. Bulk bank account verification supports async batch processing with webhooks — batches of 50,000 complete in 2–4 hours — and PAN Verification checks each seller in real time.",
 			},
 			{
 				question:
@@ -2839,7 +2839,7 @@ export const INDUSTRIES_LIST: IndustryData[] = [
 				name: "Lending KYC Pack",
 				description:
 					"Extend travel credit or BNPL to customers — full KYC and bank verification in one flow.",
-				apis: ["PAN Advanced", "Bank Verification", "DigiLocker", "ITR"],
+				apis: ["PAN Verification", "Bank Verification", "DigiLocker", "ITR"],
 			},
 		],
 		apiGrid: [
@@ -3012,7 +3012,7 @@ export const INDUSTRIES_LIST: IndustryData[] = [
 				description:
 					"Onboard student loan applicants in under 90 seconds — OTP, PAN, Aadhaar, DigiLocker, bank, instant disbursal.",
 				apis: [
-					"PAN Advanced",
+					"PAN Verification",
 					"DigiLocker",
 					"Aadhaar Verification",
 					"Bank Verification",
@@ -3228,7 +3228,7 @@ export const INDUSTRIES_LIST: IndustryData[] = [
 				name: "Lending KYC Pack",
 				description:
 					"Medical credit and healthcare BNPL — patient KYC, bank verification, and instant disbursal in one flow.",
-				apis: ["PAN Advanced", "Bank Verification", "DigiLocker", "ITR"],
+				apis: ["PAN Verification", "Bank Verification", "DigiLocker", "ITR"],
 			},
 		],
 		apiGrid: [
@@ -3417,7 +3417,7 @@ export const INDUSTRIES_LIST: IndustryData[] = [
 				description:
 					"Full home loan applicant KYC — OTP, PAN, Aadhaar, DigiLocker for ITR, bank penny-drop, instant disbursal.",
 				apis: [
-					"PAN Advanced",
+					"PAN Verification",
 					"DigiLocker",
 					"Aadhaar Verification",
 					"Bank Verification",
@@ -3531,7 +3531,7 @@ export const INDUSTRIES_LIST: IndustryData[] = [
 				situation:
 					"A housing finance company wants to move from physical document submission to fully digital loan applications.",
 				integration:
-					"Lending KYC Pack: applicant submits Aadhaar OTP → PAN fetch → DigiLocker pulls ITR-V and Form 16 → bank penny-drop for EMI account → loan processing begins instantly.",
+					"Lending KYC Pack: applicant submits Aadhaar OTP → PAN verification → DigiLocker pulls ITR-V and Form 16 → bank penny-drop for EMI account → loan processing begins instantly.",
 				outcome:
 					"Application processing from 14 days to same-day. Document fraud dropped to near zero.",
 			},
@@ -3654,7 +3654,7 @@ export const INDUSTRIES_LIST: IndustryData[] = [
 					"Assess MSME creditworthiness using GST filing patterns, ITR history, and bank account validation — no traditional credit score required.",
 				apis: [
 					"GST Verification",
-					"PAN Advanced",
+					"PAN Verification",
 					"Bank Verification",
 					"DigiLocker",
 				],
@@ -3678,7 +3678,7 @@ export const INDUSTRIES_LIST: IndustryData[] = [
 				description:
 					"Full KYC for MSME loan applicants — PAN, DigiLocker ITR, GST history, bank account, instant disbursal.",
 				apis: [
-					"PAN Advanced",
+					"PAN Verification",
 					"DigiLocker",
 					"GST Verification",
 					"Bank Verification",
@@ -3696,9 +3696,9 @@ export const INDUSTRIES_LIST: IndustryData[] = [
 			},
 			{
 				apiId: "pan",
-				name: "PAN Verification (Advanced)",
+				name: "PAN Verification",
 				description:
-					"Verify taxpayer identity and check PAN-GST linkage for business clients",
+					"Verify taxpayer PAN status and name match for business clients",
 				href: "/products/pan-verification-api",
 				relevance: "H",
 			},

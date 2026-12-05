@@ -148,10 +148,6 @@ export const behaviourOf = (
  * so agents know which tool comes next and which field carries over. Keys are
  * bundle slugs; a test asserts every key exists in the exposed tool set. */
 export const FLOW_GUIDANCE: Record<string, string> = {
-	"pan-bulk-verify":
-		"Then poll eps_pan_bulk_status with the returned reference_id.",
-	"pan-bulk-status":
-		"Poll step: pass the reference_id returned by eps_pan_bulk_verify.",
 	"bulk-bank-account-verification":
 		"Then poll eps_bulk_bank_account_verification_status with the returned bulk_reference_id.",
 	"bulk-bank-account-verification-status":

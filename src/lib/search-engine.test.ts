@@ -88,11 +88,12 @@ describe("synonyms and misspellings", () => {
 describe("word forms", () => {
 	// Regression: no stemming meant "verify" never reached "verification" — not
 	// by prefix (verif-y vs verif-i) nor by fuzzy (too many edits) — so "verify
-	// pan" found only the one doc whose slug says "verify" (pan-bulk-verify).
+	// pan" found only the one doc whose slug said "verify" (pan-bulk-verify,
+	// since disabled).
 	it("matches verify to verification", () => {
 		const found = ids("verify pan", "all", 10);
 		expect(found).toContain("api:pan-verification-api");
-		expect(found).toContain("endpoint:pan-bulk-verify");
+		expect(found).toContain("endpoint:pan-lite");
 		expect(ids("verify gstin", "all", 10)).toContain(
 			"api:gst-verification-api",
 		);

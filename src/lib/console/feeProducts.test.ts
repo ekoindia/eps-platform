@@ -20,8 +20,8 @@ const allOptions = FEE_PRODUCT_GROUPS.flatMap((group) => group.options);
 
 describe("FEE_PRODUCT_GROUPS", () => {
 	it("offers every chargeable priced API as its own row", () => {
-		// The fee is per API, not per product page: PAN Lite and PAN Advanced are
-		// two fees, so they must be two rows.
+		// The fee is per API, not per product page: penny-drop and bulk bank
+		// verification are two fees, so they must be two rows.
 		const chargeable = PRICED_APIS.filter((api) => api.setupFee !== 0);
 		expect(allOptions.length).toBeGreaterThanOrEqual(chargeable.length);
 		for (const api of chargeable) {
@@ -110,15 +110,15 @@ describe("calcActivationFee", () => {
 	});
 
 	it("charges one verification API at the rate card's own fee", () => {
-		const api = PRICED_APIS_MAP["pan-fetch"];
-		const fee = calcActivationFee(["pan-fetch"]);
+		const api = PRICED_APIS_MAP["pan-lite"];
+		const fee = calcActivationFee(["pan-lite"]);
 		expect(fee.amount).toBe(setupFeeFor(api));
 		expect(fee).toMatchObject(expected(setupFeeFor(api)));
 	});
 
 	it("charges per API, so two APIs cost twice one", () => {
-		const one = calcActivationFee(["pan-fetch"]);
-		const two = calcActivationFee(["pan-fetch", "upi-vpa"]);
+		const one = calcActivationFee(["pan-lite"]);
+		const two = calcActivationFee(["pan-lite", "upi-vpa"]);
 		expect(two.amount).toBe(one.amount + setupFeeFor(PRICED_APIS_MAP["upi-vpa"]));
 	});
 
@@ -130,7 +130,7 @@ describe("calcActivationFee", () => {
 	});
 
 	it("adds the two halves of the catalogue together", () => {
-		const fee = calcActivationFee(["pan-fetch", "dmt"]);
+		const fee = calcActivationFee(["pan-lite", "dmt"]);
 		expect(fee.amount).toBe(VERIFICATION_SETUP_FEE + BC_SETUP_FEE);
 		expect(fee).toMatchObject(expected(VERIFICATION_SETUP_FEE + BC_SETUP_FEE));
 	});
@@ -142,7 +142,7 @@ describe("calcActivationFee", () => {
 	});
 
 	it("flags a selection it cannot price rather than undercharging silently", () => {
-		expect(calcActivationFee(["pan-fetch"]).hasUnpriced).toBe(false);
+		expect(calcActivationFee(["pan-lite"]).hasUnpriced).toBe(false);
 		expect(calcActivationFee(["not-an-api"]).hasUnpriced).toBe(true);
 	});
 
@@ -182,7 +182,7 @@ describe("filterFeeProducts", () => {
 		const ids = filterFeeProducts("pan").flatMap((group) =>
 			group.options.map((option) => option.id),
 		);
-		expect(ids).toContain("pan-fetch");
+		expect(ids).toContain("pan-lite");
 	});
 
 	it("keeps a whole group when its caption matches", () => {

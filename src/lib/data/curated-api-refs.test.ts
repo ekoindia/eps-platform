@@ -20,6 +20,10 @@ const STALE_DISPLAY_CHIPS = new Set([
 	"OTP",
 	"SMS",
 	"Fund Transfer",
+	// PAN variants discontinued 2026-12 (only PAN Lite remains)
+	"PAN Advanced",
+	"PAN Verification (Advanced)",
+	"Bulk PAN",
 ]);
 
 describe("industry apiGrid integrity (rendered)", () => {

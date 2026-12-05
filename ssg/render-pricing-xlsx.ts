@@ -1,6 +1,7 @@
 import { createRequire } from "node:module";
 import { buildBbpsOperatorsSheet } from "./xlsx/bbps-operators-sheet";
 import { CONNECTED_BANKING_ENABLED } from "../src/lib/data/connected-banking-pricing";
+import { CREDIT_CARD_ENABLED } from "../src/lib/data/credit-card-pricing";
 import { buildConnectedBankingSheet } from "./xlsx/connected-banking-sheet";
 import { buildCreditCardSheet } from "./xlsx/credit-card-sheet";
 import { buildDmtSheet } from "./xlsx/dmt-sheet";
@@ -29,10 +30,11 @@ const ExcelJS: typeof import("exceljs") = nodeRequire("exceljs");
  *    live formulas (DMT commission is closed-form, so no lookup table).
  * 4. "Payments Earnings" — monthly EARNINGS estimate for AePS/BBPS.
  * 5. "Credit Card Bills" — monthly COST of credit card bill payments
- *    (flat fee per payment) + its one-time setup fee.
+ *    (flat fee per payment) + its one-time setup fee. Only present when
+ *    `CREDIT_CARD_ENABLED`; otherwise the Index omits its row.
  * 6. "Connected Banking" — one-time setup + monthly transaction costs.
- *    Only present when `CONNECTED_BANKING_ENABLED`; otherwise the workbook
- *    ships eight sheets and the Index omits its row.
+ *    Only present when `CONNECTED_BANKING_ENABLED`; otherwise the Index
+ *    omits its row.
  * 7. "Verification Rate Card" — static verification rate reference.
  * 8. "Payments Rate Card" — static AePS/BBPS commission reference.
  * 9. "BBPS Operator Rates" — full operator-wise BBPS commission list.
@@ -55,7 +57,9 @@ export async function renderPricingXlsx(
 	);
 	const wsDmt = workbook.addWorksheet(SHEETS.dmt);
 	const wsPaymentsEarnings = workbook.addWorksheet(SHEETS.paymentsEarnings);
-	const wsCreditCard = workbook.addWorksheet(SHEETS.creditCard);
+	const wsCreditCard = CREDIT_CARD_ENABLED
+		? workbook.addWorksheet(SHEETS.creditCard)
+		: undefined;
 	const wsConnectedBanking = CONNECTED_BANKING_ENABLED
 		? workbook.addWorksheet(SHEETS.connectedBanking)
 		: undefined;
@@ -68,7 +72,9 @@ export async function renderPricingXlsx(
 	await buildDmtSheet(wsDmt, data);
 	await buildPaymentsRateCardSheet(wsPaymentsRate, data);
 	await buildPaymentsEarningsSheet(wsPaymentsEarnings, data);
-	await buildCreditCardSheet(wsCreditCard, data);
+	if (wsCreditCard) {
+		await buildCreditCardSheet(wsCreditCard, data);
+	}
 	if (wsConnectedBanking) {
 		await buildConnectedBankingSheet(wsConnectedBanking, data);
 	}

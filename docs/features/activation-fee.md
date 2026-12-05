@@ -168,8 +168,9 @@ Every interpolated value is escaped with `escapeHtml` (shared with
 `src/lib/console/feeProducts.ts` derives the picker from **`PRICING_GROUPS` in
 `api-pricing.ts`**, not from the product catalogue, because the fee is charged
 the way pricing is charged: **per verification API**, not per product page. A
-partner using PAN Lite and PAN Advanced owes two fees, so the picker offers two
-rows. APIs the registry exempts (`setupFee: 0`) are omitted — there is nothing
+partner using penny-drop and bulk bank verification owes two fees, so the picker
+offers two rows. Rows hidden from `PRICED_APIS` (`disabled`, or on a disabled
+product) are not offered. APIs the registry exempts (`setupFee: 0`) are omitted — there is nothing
 to pay for them.
 
 The BC/Payments families (DMT, AePS, UPI Cash Withdrawal, BBPS) are named as four literals: they are

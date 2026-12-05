@@ -127,8 +127,7 @@ export const AiVibeCodingSession = () => {
 					<span className="text-white/40">)</span>
 				</div>
 				<div className="pl-4 text-emerald-300/80">
-					<span className="text-white/40">⎿</span> pan-lite, pan-advanced,
-					bulk-pan-verify
+					<span className="text-white/40">⎿</span> pan-lite, gstin-with-pan
 				</div>
 
 				<div className="pt-1 mb-0">

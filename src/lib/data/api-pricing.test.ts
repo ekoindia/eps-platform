@@ -9,12 +9,42 @@ import {
 	calcQuote,
 	calcSetupFee,
 	clampDiscountPercent,
+	isPricedApiShown,
 	sentences,
 	setupFeeBadgeLabel,
 	setupFeeClause,
 	setupFeeFor,
 	setupFeeOfferLabel,
 } from "./api-pricing";
+
+describe("isPricedApiShown", () => {
+	const row = {
+		id: "x",
+		name: "X",
+		group: "PAN",
+		tiers: [{ upTo: null, rate: 1 }],
+	};
+
+	it("shows an unflagged row of an active product, or with no product", () => {
+		expect(isPricedApiShown({ ...row, productId: "pan" })).toBe(true);
+		expect(isPricedApiShown(row)).toBe(true);
+	});
+
+	it("hides a row flagged disabled", () => {
+		expect(isPricedApiShown({ ...row, productId: "pan", disabled: true })).toBe(
+			false,
+		);
+	});
+
+	it("hides every row of a disabled product", () => {
+		// aadhaar is `disabled: true` in api-products.ts
+		expect(isPricedApiShown({ ...row, productId: "aadhaar" })).toBe(false);
+	});
+
+	it("leaves no hidden row in PRICED_APIS", () => {
+		expect(PRICED_APIS.every(isPricedApiShown)).toBe(true);
+	});
+});
 
 describe("clampDiscountPercent", () => {
 	it("normalises out-of-range, fractional and non-finite inputs", () => {

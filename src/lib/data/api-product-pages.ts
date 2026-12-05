@@ -1303,7 +1303,7 @@ export const API_PRODUCT_PAGES: Record<string, ProductPageData> = {
 			title:
 				"PAN Verification API India | Instant PAN Validation for KYC & Onboarding",
 			description:
-				"Choose from PAN Lite, PAN Advanced, and Bulk PAN Verification APIs to validate PAN details in real time for customer KYC, lending, merchant onboarding, and compliance workflows for Fintechs and NBFCs.",
+				"Use the PAN Lite API to validate PAN status, name and date of birth in real time for customer KYC, lending, merchant onboarding, and compliance workflows for Fintechs and NBFCs.",
 			keywords:
 				"PAN Verification API, PAN Validation API, KYC PAN API, PAN Check API, Identity Verification API",
 		},
@@ -1311,7 +1311,7 @@ export const API_PRODUCT_PAGES: Record<string, ProductPageData> = {
 		desc: "Verify PAN details in real time",
 		heroTitle: "PAN Verification API for KYC & Onboarding in India",
 		heroSubtitle:
-			"Choose from PAN Lite, PAN Advanced, and Bulk PAN Verification APIs to validate PAN details in real time for customer KYC, lending, merchant onboarding, and compliance workflows.",
+			"Use the PAN Lite API to validate PAN status, name and date of birth in real time for customer KYC, lending, merchant onboarding, and compliance workflows.",
 		category: "verification",
 		icon: FileText,
 		heroImage: panImg,
@@ -1378,7 +1378,7 @@ export const API_PRODUCT_PAGES: Record<string, ProductPageData> = {
 			},
 			{
 				q: "What details are returned?",
-				a: "PAN Lite returns PAN status, name match, DOB match, and Aadhaar seeding status. PAN Advanced returns holder name, PAN type, gender, date of birth, masked Aadhaar number, Aadhaar linking status, mobile number, email, and address.",
+				a: "PAN Lite returns PAN status, name match, DOB match, and Aadhaar seeding status.",
 			},
 		],
 	},
