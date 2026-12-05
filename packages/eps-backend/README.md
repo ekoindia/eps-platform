@@ -441,6 +441,10 @@ Use a **dedicated dev app** (separate credentials from production):
     npm run backend:dev   # backend on :8787 (watch mode)
     npm run dev           # frontend on :8080 (proxies /api -> :8787)
 
+Port 8787 taken? Set `PORT=8797` in `packages/eps-backend/.env` and
+`VITE_DEV_BACKEND_ORIGIN=http://localhost:8797` in the root `.env` (restart
+`npm run dev`).
+
 Visit `http://localhost:8080/admin` → "Sign in with GitHub". Admin access is
 gated on **write** permission to `GITHUB_REPO`.
 
