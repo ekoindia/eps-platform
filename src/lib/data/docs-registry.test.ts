@@ -235,15 +235,17 @@ describe("route parity", () => {
 	});
 
 	it("surfaces active -status endpoints as routable docs pages + nav leaves", () => {
-		// pan-bulk-status is an active-product status poller.
-		expect(getDocBySlug("pan-bulk-status")?.kind).toBe("endpoint");
-		expect(docHrefForSlug("pan-bulk-status")).toBe("/docs/pan-bulk-status");
+		// bulk-bank-account-verification-status is an active-product status poller.
+		expect(getDocBySlug("bulk-bank-account-verification-status")?.kind).toBe("endpoint");
+		expect(docHrefForSlug("bulk-bank-account-verification-status")).toBe(
+			"/docs/bulk-bank-account-verification-status",
+		);
 		const navSlugs = new Set(
 			buildNavTree().categories.flatMap((c) =>
 				leaves(c.nodes).map((e) => e.slug),
 			),
 		);
-		expect(navSlugs.has("pan-bulk-status")).toBe(true);
+		expect(navSlugs.has("bulk-bank-account-verification-status")).toBe(true);
 	});
 
 	it("resolves every curated spec.relatedLinks slug to a live docs page", () => {
@@ -267,7 +269,7 @@ describe("route parity", () => {
 	});
 
 	it("keeps -status specs out of the marketing product .md tree (productNavNodes)", () => {
-		for (const productId of ["pan", "bank"]) {
+		for (const productId of ["digilocker", "bank"]) {
 			const treeSlugs = new Set(
 				leaves(productNavNodes(productId)).map((l) => l.slug),
 			);

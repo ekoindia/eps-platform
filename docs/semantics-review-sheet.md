@@ -153,6 +153,8 @@ Grouped by product in `API_SPECS` order. Legend: ✅ true · ❌ false · 💰 s
 
 ### pan
 
+> `pan-fetch`, `pan-advanced`, `pan-bulk-verify`, `pan-bulk-status` are `disabled` since 2026-12 (discontinued by the provider); labels kept for re-enable.
+
 | Slug | Method | Read-only | Idempotent | Billable | Side effects | Conf | Notes |
 |---|---|---|---|---|---|---|---|
 | `pan-fetch` | POST | ✅ | ✅ | ✅ |  | H |  |

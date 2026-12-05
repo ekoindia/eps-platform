@@ -8,7 +8,6 @@ import { openZohoChat } from "@/lib/zoho-chat";
 import {
 	AlertTriangle,
 	ArrowRight,
-	BadgeCheck,
 	Briefcase,
 	Building,
 	Building2,
@@ -228,17 +227,6 @@ const identityProducts = [
 		name: "PAN Lite",
 		description:
 			"Verify PAN number with name and date of birth check instantly.",
-	},
-	{
-		icon: FileCheck,
-		name: "PAN Advanced",
-		description:
-			"Get detailed PAN verification with identity and status check.",
-	},
-	{
-		icon: BadgeCheck,
-		name: "PAN Advanced",
-		description: "Complete PAN verification with detailed compliance insights.",
 	},
 	{
 		icon: FileText,

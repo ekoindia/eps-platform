@@ -179,7 +179,7 @@ Still open: `trxnTypeId` / `epsProductCode`, and whether Transaction Inquiry res
 ## Phase 6 — Helpers, verification extras, BBPS extras (partial)
 
 Utilities product added. Some "extras" already existed pre-Phase-6 (`pan-bulk-status`,
-`digilocker-verification-status`, `pan-advanced` → done). Existing `bank-account-verification` is the
+`digilocker-verification-status`, `pan-advanced` → done; both disabled 2026-12, discontinued by the provider). Existing `bank-account-verification` is the
 `/bank-account/sync` penny-drop; pennydrop/pennyless `/touras/…` are distinct new endpoints.
 
 | Capability                      | Target slug                             | Method | Path                                          | Product     | Status                       |

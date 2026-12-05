@@ -8,10 +8,12 @@
  * All rates are in INR per transaction, EXCLUSIVE of GST @ 18%.
  *
  * A single product (e.g. PAN Verification, id "pan" in api-products.ts) can
- * map to multiple priced APIs (PAN Lite, Bulk PAN, PAN Advanced, …) via
+ * map to multiple priced APIs (e.g. Bank Account penny-drop and Bulk) via
  * the optional `productId` field. Priced APIs without a product page (e.g.
  * CKYC Download) simply omit `productId`.
  */
+
+import { API_PRODUCTS_MAP } from "./api-products";
 
 /** One volume slab. Tiers are sorted ascending; the last tier has upTo: null (= infinity). */
 export interface PriceTier {
@@ -65,6 +67,14 @@ export interface PricedApi {
 	 * in `spec-prices.test.ts`. Omit for an API with no documented endpoint yet.
 	 */
 	specId?: string;
+	/**
+	 * Hide this row everywhere (rate card, calculator, docs price badge,
+	 * console activation fee) while keeping its rates in source for an easy
+	 * re-enable. Mirror of `ApiSpec.disabled`: set it whenever the spec named
+	 * by `specId` is disabled — `spec-prices.test.ts` fails if a shown row
+	 * points at a disabled spec. Rows of a disabled product hide on their own.
+	 */
+	disabled?: boolean;
 }
 
 /** A bundle of APIs whose combined one-time setup fee is discounted. */
@@ -207,10 +217,16 @@ export const PRICING_GROUP_ORDER = [
 	"Mobile OTP",
 ] as const;
 
-export const PRICED_APIS: PricedApi[] = [
+/**
+ * The raw rate card, INCLUDING hidden rows. Module-private: `PRICED_APIS`
+ * (below) is the only view any consumer may use.
+ */
+const ALL_PRICED_APIS: PricedApi[] = [
 	// PAN
 	{
 		id: "pan-fetch",
+		// Spec discontinued by the provider (2026-12).
+		disabled: true,
 		specId: "pan-fetch",
 		name: "Fetch PAN Details",
 		shortName: "Fetch PAN",
@@ -230,6 +246,8 @@ export const PRICED_APIS: PricedApi[] = [
 	},
 	{
 		id: "pan-advanced",
+		// Spec discontinued by the provider (2026-12).
+		disabled: true,
 		specId: "pan-advanced",
 		name: "PAN Verification (Advanced)",
 		shortName: "PAN Advanced",
@@ -239,6 +257,8 @@ export const PRICED_APIS: PricedApi[] = [
 	},
 	{
 		id: "pan-bulk",
+		// Spec discontinued by the provider (2026-12).
+		disabled: true,
 		specId: "pan-bulk-verify",
 		name: "Bulk PAN Verification",
 		shortName: "Bulk PAN",
@@ -519,7 +539,25 @@ export const PRICED_APIS: PricedApi[] = [
 	},
 ];
 
-/** Map of all priced APIs for quick lookup by id */
+/**
+ * True when a priced row may be shown: not itself `disabled` and not on a
+ * disabled product (api-products.ts). Rows without a `productId` only obey
+ * their own flag.
+ * @param api - A rate-card row
+ */
+export const isPricedApiShown = (api: PricedApi): boolean =>
+	!api.disabled &&
+	!(api.productId && API_PRODUCTS_MAP[api.productId]?.disabled);
+
+/**
+ * Every SHOWN priced API. Hidden rows are dropped here — the single choke
+ * point — so the map, groups, product lookups, docs price badges, console
+ * fees, xlsx and /pricing.md all inherit the filter.
+ */
+export const PRICED_APIS: PricedApi[] =
+	ALL_PRICED_APIS.filter(isPricedApiShown);
+
+/** Map of all shown priced APIs for quick lookup by id */
 export const PRICED_APIS_MAP: Record<string, PricedApi> = Object.fromEntries(
 	PRICED_APIS.map((api) => [api.id, api]),
 );

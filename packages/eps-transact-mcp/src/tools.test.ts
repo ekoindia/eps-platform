@@ -186,14 +186,22 @@ describe("tool generation", () => {
 	});
 
 	it("types array params from examples when no flattened siblings exist", () => {
-		const bulkPan = tools.find((t) => t.name === "eps_pan_bulk_verify");
-		const entries = bulkPan?.inputSchema.properties.entries as {
+		// No active spec has an object-array request param without flattened
+		// siblings (the last, pan-bulk-verify, is disabled) — use a synthetic one.
+		const entries = paramToJsonSchema({
+			name: "entries",
+			in: "body",
+			type: "array",
+			required: true,
+			example: [{ pan: "ABCPV1234D", user_code: 1 }],
+		}) as {
 			type: string;
-			items: { type: string; properties: Record<string, unknown> };
+			items: { type: string; properties: Record<string, { type?: string }> };
 		};
 		expect(entries.type).toBe("array");
 		expect(entries.items.type).toBe("object");
-		expect(entries.items.properties).toHaveProperty("pan");
+		expect(entries.items.properties.pan?.type).toBe("string");
+		expect(entries.items.properties.user_code?.type).toBe("number");
 
 		const digilocker = tools.find(
 			(t) => t.name === "eps_digilocker_create_url",

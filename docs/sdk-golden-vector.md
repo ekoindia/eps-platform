@@ -115,8 +115,8 @@ Python), `Eko\Eps\EpsInvalidResponseException` (PHP), `*eps.InvalidResponseError
 Why `response_status_id` only on financial endpoints: it is numeric on every
 documented 2xx body the SDK can receive (123 of 124 success samples, the gap a
 webhook the SDK never calls, and all 135 HTTP-200 error examples), while
-`message` is missing on four SDK endpoints (`pan-fetch` and the three bank
-account verifications). On a financial call a wrongly rejected body costs only
+`message` is missing on four SDK endpoints (`pan-fetch` — disabled since 2026-12 — and
+the three bank account verifications). On a financial call a wrongly rejected body costs only
 the status inquiry; on a paid lookup it would fail a call that succeeded and
 invite a re-billed retry, so non-financial endpoints keep the `status`-only
 check.

@@ -32,8 +32,8 @@
 {"query":"din verification api","intent":"find_api","target":["action:find_api:din-verification-api","action:find_api:din-verification"],"split":"dev"}
 {"query":"passport verification api","intent":"find_api","target":["action:find_api:passport-application-validation-api","action:find_api:passport-application"],"split":"test"}
 {"query":"gst from pan api","intent":"find_api","target":"action:find_api:gstin-with-pan","split":"dev"}
-{"query":"bulk pan verification api","intent":"find_api","target":"action:find_api:pan-bulk-verify","split":"dev"}
-{"query":"fetch pan details","intent":"find_api","target":"action:find_api:pan-fetch","split":"test"}
+{"query":"pan lite api","intent":"find_api","target":"action:find_api:pan-lite","split":"dev"}
+{"query":"verify pan name and date of birth","intent":"find_api","target":"action:find_api:pan-lite","split":"test"}
 {"query":"verify mobile number","intent":"find_api","target":"action:find_api:mobile-otp-verification-api","split":"dev"}
 {"query":"validate ifsc","intent":"find_api","target":["action:find_api:get-ifsc-details","action:find_api:bank-verification-api"],"split":"dev"}
 {"query":"look up bank by ifsc","intent":"find_api","target":"action:find_api:get-ifsc-details","split":"test"}

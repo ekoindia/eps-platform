@@ -97,7 +97,7 @@ Each sellable API is a `PricedApi`:
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`        | URL-stable id used in query params (e.g. `pan-lite`). Never rename once shipped — breaks shared links.                                                                                                  |
 | `name`      | Display name                                                                                                                                                                                            |
-| `productId` | Optional — maps to `ApiProductRef.id` in `api-products.ts`. One product → many priced APIs (`pan` → Fetch / Lite / Advanced / Bulk). Omit when no product page exists (e.g. `ckyc-download`). |
+| `productId` | Optional — maps to `ApiProductRef.id` in `api-products.ts`. One product → many priced APIs (`bank` → Penny-drop / Pennyless / Bulk). Omit when no product page exists (e.g. `ckyc-download`). |
 | `group`     | Section heading; ordered by `PRICING_GROUP_ORDER`                                                                                                                                                       |
 | `tiers`     | Volume slabs, ascending; last has `upTo: null`. Flat rate = single entry.                                                                                                                               |
 | `tierMode`  | `"volume"` (default — matched slab rate applies to all units) or `"graduated"` (each slab priced separately)                                                                                            |
@@ -106,6 +106,7 @@ Each sellable API is a `PricedApi`:
 | `setupFee`  | One-time activation fee (INR, excl. GST). Omit when none.                                                                                                                                               |
 | `isBulk`    | Bulk APIs (billed per individual verification inside the bulk request) — renders an asterisk + footnote; list bulk APIs **after** non-bulk APIs within their group                                      |
 | `specId` | Documented endpoint (`ApiSpec.id`) this row prices; drives the docs price badge and the billable ↔ priced test. Omit when the API has no docs page yet. |
+| `disabled` | Hide the row everywhere while keeping its rates in source. Set it whenever the `specId` spec is disabled. See below. |
 
 All rates: **INR per transaction, exclusive of GST @ 18%** (`GST_RATE`).
 Money math runs in integer paise to avoid float drift (`calcQuote`, `calcLineCost`).
@@ -132,6 +133,19 @@ AePS links preselect their line via `pay=`), and
 points at a non-billable endpoint. Rows with no documented endpoint yet
 (`ckyc-download`, `doctor`, `upi-mobile-to-vpa`, `gst-advance`,
 `epfo-passbook`) omit `specId`.
+
+**Hidden rows.** The literal is the module-private `ALL_PRICED_APIS`; the
+exported `PRICED_APIS` keeps only rows passing `isPricedApiShown` — not
+`disabled` and not on a `disabled` product in `api-products.ts`. So
+`PRICED_APIS_MAP`, `PRICING_GROUPS`, `getPricedApisForProduct`,
+`getStartingRate`, docs price badges, the console activation fee, `/pricing.md`
+and the xlsx all drop a hidden row with no other edit, and old `?apis=` share
+links carrying its id drop that line. A disabled product's rows hide on their
+own; a disabled *spec* needs `disabled: true` on its row, because reading spec
+state here would pull `api-specs.ts` (~95 KB gz) into the pricing and
+marketing chunks. Forgetting it is caught: `spec-prices.test.ts` fails when a
+shown row's `specId` is not a documented endpoint. Hidden since 2026-12
+(discontinued by the provider): `pan-fetch`, `pan-advanced`, `pan-bulk`.
 
 ### Payments & BC (`src/lib/data/payments-pricing.ts`)
 

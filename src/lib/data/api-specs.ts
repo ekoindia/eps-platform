@@ -6763,6 +6763,8 @@ const ALL_API_SPECS: ApiSpec[] = [
 	{
 		id: "pan-fetch",
 		productId: "pan",
+		// Discontinued by the provider (2026-12); kept for re-enable.
+		disabled: true,
 		name: "Fetch PAN Details",
 		slug: "pan-fetch",
 		summary:
@@ -6860,7 +6862,7 @@ const ALL_API_SPECS: ApiSpec[] = [
 		summary:
 			"Instant PAN validation with name and DOB match scores plus Aadhaar seeding status.",
 		description:
-			"PAN Lite performs a lightweight synchronous PAN verification. Supply the PAN number, holder name, and date of birth; the API returns match flags for name and DOB, the PAN activation status code, and whether the PAN is seeded (linked) with Aadhaar. Note: the name field in the response reflects the name you submitted, not the registered name on the PAN record — use PAN Advanced for the registered name.",
+			"PAN Lite performs a lightweight synchronous PAN verification. Supply the PAN number, holder name, and date of birth; the API returns match flags for name and DOB, the PAN activation status code, and whether the PAN is seeded (linked) with Aadhaar. Note: the name field in the response reflects the name you submitted, not the registered name on the PAN record.",
 		relevance: "H",
 		bestFor: "Basic PAN status checks and quick KYC pre-screening",
 		method: "POST",
@@ -7022,6 +7024,8 @@ const ALL_API_SPECS: ApiSpec[] = [
 	{
 		id: "pan-advanced",
 		productId: "pan",
+		// Discontinued by the provider (2026-12); kept for re-enable.
+		disabled: true,
 		name: "PAN Advanced",
 		slug: "pan-advanced",
 		summary:
@@ -7254,6 +7258,8 @@ const ALL_API_SPECS: ApiSpec[] = [
 	{
 		id: "pan-bulk-verify",
 		productId: "pan",
+		// Discontinued by the provider (2026-12); kept for re-enable.
+		disabled: true,
 		name: "Bulk PAN Verification",
 		slug: "pan-bulk-verify",
 		summary:
@@ -7340,6 +7346,8 @@ const ALL_API_SPECS: ApiSpec[] = [
 	{
 		id: "pan-bulk-status",
 		productId: "pan",
+		// Discontinued by the provider (2026-12); kept for re-enable.
+		disabled: true,
 		name: "Check Bulk PAN Verification Status",
 		slug: "pan-bulk-status",
 		summary:
