@@ -215,7 +215,7 @@ describe("SignupWizard", () => {
 		render(<SignupWizard />);
 		await findPanHeading();
 		fireEvent.change(screen.getByLabelText(/pan/i), {
-			target: { value: "ABCDE1234F" },
+			target: { value: "ABCCE1234F" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: /continue/i }));
 		expect(await screen.findByText("Set Secret PIN")).toBeInTheDocument();
@@ -234,7 +234,7 @@ describe("SignupWizard", () => {
 			render(<SignupWizard />);
 			await vi.advanceTimersByTimeAsync(0);
 			fireEvent.change(screen.getByLabelText(/pan/i), {
-				target: { value: "ABCDE1234F" },
+				target: { value: "ABCCE1234F" },
 			});
 			fireEvent.click(screen.getByRole("button", { name: /continue/i }));
 
@@ -381,6 +381,22 @@ describe("SignupWizard", () => {
 		expect(screen.getByLabelText(/business type/i)).toHaveValue("");
 	});
 
+	it.each(["9990000001", "Tata & Sons", "   "])(
+		"ignores an upstream name that is not a valid name (%j)",
+		async (name) => {
+			// Upstream echoes the mobile number as `name` now that no PAN lookup
+			// fills it; the Business step must start blank instead.
+			vi.mocked(signupClient.state).mockResolvedValue({
+				...businessPending,
+				name,
+			});
+			render(<SignupWizard />);
+
+			await findBusinessHeading();
+			expect(screen.getByLabelText(/company\/firm's name/i)).toHaveValue("");
+		},
+	);
+
 	it("renders the PAN step's aside, while the rail keeps the short label", async () => {
 		vi.mocked(signupClient.state).mockResolvedValue(panPending);
 		render(<SignupWizard />);
@@ -420,7 +436,7 @@ describe("SignupWizard", () => {
 		await findPanHeading();
 		expect(refreshCrmLead).not.toHaveBeenCalled();
 		fireEvent.change(screen.getByLabelText(/pan/i), {
-			target: { value: "ABCDE1234F" },
+			target: { value: "ABCCE1234F" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: /continue/i }));
 		await waitFor(() =>

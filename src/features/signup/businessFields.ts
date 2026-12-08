@@ -117,10 +117,12 @@ export const BUSINESS_FIELDS: readonly BusinessField[] = [
 		description:
 			"For an individual or sole proprietorship, enter your own name.",
 		required: true,
-		pattern: /^[-a-zA-Z0-9 ,./:]+$/,
+		// Must contain a letter: upstream now echoes the mobile number as `name`
+		// (no PAN lookup fills it), and a digits-only value is never a name.
+		pattern: /^(?=.*[a-zA-Z])[-a-zA-Z0-9 ,./:]+$/,
 		min: 2,
 		max: 100,
-		message: "Use only letters, numbers and , . / : -",
+		message: "Include letters; use only letters, numbers and , . / : -",
 		fullWidth: true,
 	},
 	{
@@ -262,4 +264,22 @@ export function validateField(
 		return `Must be at most ${field.max} characters`;
 	}
 	return field.pattern.test(trimmed) ? null : field.message;
+}
+
+/**
+ * The upstream profile name, if it passes the Company/Firm's Name rules.
+ *
+ * Upstream fills `name` with the user's mobile number now that no PAN lookup
+ * supplies a real one; anything that fails the field's own validation is
+ * dropped so the input starts blank instead of prefilled with junk.
+ *
+ * @param raw - `SignupState.name` as received.
+ * @returns The trimmed name, or undefined when absent or not a valid name.
+ */
+export function usableName(raw: string | undefined): string | undefined {
+	const nameSpec = BUSINESS_FIELDS.find((f) => f.name === "name");
+	const trimmed = raw?.trim();
+	if (!trimmed || !nameSpec || validateField(nameSpec, trimmed))
+		return undefined;
+	return trimmed;
 }

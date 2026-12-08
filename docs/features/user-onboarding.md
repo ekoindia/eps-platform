@@ -1025,9 +1025,12 @@ The step renders four things, in order:
    PAN→name lookup were withdrawn for regulatory reasons (2026-12), so the PAN
    step only stores the number and nothing vouches for a name. If upstream's
    profile still carries `name` (e.g. a returning account) it is a prefill, not
-   a lock; an upstream name the pattern rejects (say, containing `&`) shows the
-   field error so the user can fix it. The old read-only "Verified from PAN"
-   box and the `lockWhenPrefilled` field flag are gone.
+   a lock. Upstream now echoes the **mobile number** as `name`, so
+   `SignupWizard` passes it through `usableName()` (`businessFields.ts`): any
+   value failing the name field's own rules (digits-only, `&`, blank) is
+   dropped and the input starts empty. The name rule itself now requires at
+   least one letter, client and BFF alike. The old read-only "Verified from
+   PAN" box and the `lockWhenPrefilled` field flag are gone.
 2. **The business-type question** — always rendered, preselected from the PAN
    category when it determines one (see above).
 

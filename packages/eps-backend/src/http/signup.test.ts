@@ -451,6 +451,14 @@ describe("POST /signup/business", () => {
 		expect(submitBusiness).not.toHaveBeenCalled();
 	});
 
+	it("rejects a digits-only business name (the echoed mobile number)", async () => {
+		const submitBusiness = vi.fn();
+		const app = harness("signup", { submitBusiness });
+		const res = await post(app, { ...valid, name: "9990000001" });
+		expect(res.status).toBe(400);
+		expect(submitBusiness).not.toHaveBeenCalled();
+	});
+
 	it("rejects a missing required field without calling upstream", async () => {
 		const submitBusiness = vi.fn();
 		const app = harness("signup", { submitBusiness });
