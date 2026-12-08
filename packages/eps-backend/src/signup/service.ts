@@ -39,13 +39,14 @@ export interface SignupState {
 	/** Profile email, when the upstream 151 record carries one. */
 	email?: string;
 	/**
-	 * The verified PAN, when upstream has back-filled it (`user_detail.
+	 * The submitted PAN, when upstream has back-filled it (`user_detail.
 	 * pancardnumber`). Present only once the PAN step has run, and only if
 	 * upstream chooses to echo it — treat it as best-effort, never as the
 	 * signal for "has this user done the PAN step" (`currentRole` is that).
 	 *
-	 * Forwarded so the Business step can say which PAN its prefilled name came
-	 * from after a page reload, when the browser no longer holds it. Nothing
+	 * Forwarded so the Business step can still derive the PAN category (and
+	 * preselect Business Type) after a page reload, when the browser no longer
+	 * holds it. Nothing
 	 * else off `userDetail` is forwarded here: each field added is more PII on
 	 * the wire to a half-onboarded session.
 	 */

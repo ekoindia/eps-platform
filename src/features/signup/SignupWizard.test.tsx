@@ -289,9 +289,11 @@ describe("SignupWizard", () => {
 	it("prefills from the retried PAN after a failed attempt, not the first one", async () => {
 		vi.mocked(signupClient.state).mockResolvedValue(businessFlow);
 		vi.mocked(signupClient.submitPan)
-			.mockRejectedValueOnce(// INVALID_INPUT is in NEVER_RETRY, so this surfaces immediately
-			// rather than burning the backoff.
-			new ApiError("INVALID_INPUT", "Bad PAN.", 400))
+			.mockRejectedValueOnce(
+				// INVALID_INPUT is in NEVER_RETRY, so this surfaces immediately
+				// rather than burning the backoff.
+				new ApiError("INVALID_INPUT", "Bad PAN.", 400),
+			)
 			.mockResolvedValueOnce(businessPending);
 		render(<SignupWizard />);
 
@@ -325,22 +327,25 @@ describe("SignupWizard", () => {
 		expect(screen.queryByText("Company Details")).not.toBeInTheDocument();
 	});
 
-	it("shows the server's PAN in the Business step", async () => {
+	it("derives Business Type from the server's PAN, name stays editable", async () => {
 		// Survives a reload, unlike the in-session capture below.
 		vi.mocked(signupClient.state).mockResolvedValue({
 			...businessPending,
 			name: "Umbrella Foundation",
-			pan: "AAATU1234E",
+			pan: "AAACU1234E",
 		});
 		render(<SignupWizard />);
 
 		await findBusinessHeading();
-		expect(
-			screen.getByText(/verified from PAN AAATU1234E/i),
-		).toBeInTheDocument();
+		// No more "verified" box: the name is an editable prefill, and the PAN
+		// shows up only through its category (C → Private Limited preselected).
+		expect(screen.getByLabelText(/company\/firm's name/i)).toHaveValue(
+			"Umbrella Foundation",
+		);
+		expect(screen.getByLabelText(/business type/i)).toHaveValue("1");
 	});
 
-	it("falls back to this session's PAN when the server omits it", async () => {
+	it("falls back to this session's PAN category when the server omits it", async () => {
 		vi.mocked(signupClient.state).mockResolvedValue(businessFlow);
 		vi.mocked(signupClient.submitPan).mockResolvedValue({
 			...businessPending,
@@ -349,14 +354,17 @@ describe("SignupWizard", () => {
 		render(<SignupWizard />);
 
 		fireEvent.change(await screen.findByLabelText(/pan/i), {
-			target: { value: "AAATU1234E" },
+			target: { value: "AAACU1234E" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: /continue/i }));
 
 		await findBusinessHeading();
-		expect(
-			screen.getByText(/verified from PAN AAATU1234E/i),
-		).toBeInTheDocument();
+		// No more "verified" box: the name is an editable prefill, and the PAN
+		// shows up only through its category (C → Private Limited preselected).
+		expect(screen.getByLabelText(/company\/firm's name/i)).toHaveValue(
+			"Umbrella Foundation",
+		);
+		expect(screen.getByLabelText(/business type/i)).toHaveValue("1");
 	});
 
 	it("renders the Business step without a PAN when neither source has one", async () => {
@@ -367,8 +375,10 @@ describe("SignupWizard", () => {
 		render(<SignupWizard />);
 
 		await findBusinessHeading();
-		expect(screen.getByText("Umbrella Foundation")).toBeInTheDocument();
-		expect(screen.queryByText(/from PAN/i)).toBeNull();
+		expect(screen.getByLabelText(/company\/firm's name/i)).toHaveValue(
+			"Umbrella Foundation",
+		);
+		expect(screen.getByLabelText(/business type/i)).toHaveValue("");
 	});
 
 	it("renders the PAN step's aside, while the rail keeps the short label", async () => {
@@ -383,7 +393,9 @@ describe("SignupWizard", () => {
 		// The card's copy and the rail's wayfinding label are different strings
 		// on purpose — this is the assertion that pins that down.
 		const rail = screen.getByRole("navigation", { name: /signup progress/i });
-		expect(within(rail).getByText(/PAN Details, current step/)).toBeInTheDocument();
+		expect(
+			within(rail).getByText(/PAN Details, current step/),
+		).toBeInTheDocument();
 	});
 
 	it("renders no aside for a step that does not opt in", async () => {

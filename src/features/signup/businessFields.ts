@@ -87,8 +87,6 @@ export interface BusinessField {
 	message: string;
 	/** `inputMode`/`type` hint for the input; omitted for plain text. */
 	inputMode?: "numeric" | "email";
-	/** When true, the field renders read-only once the profile prefills it. */
-	lockWhenPrefilled?: boolean;
 	/**
 	 * When true the field takes the whole row; otherwise it shares a row with
 	 * its neighbour on `sm` and up. Groups render as a two-column grid, so this
@@ -105,7 +103,7 @@ export interface BusinessField {
  *
  * `name` and `company_type` are declared here — and so validated and submitted
  * with the rest — but are NOT listed in `BUSINESS_GROUPS` below: `BusinessStep`
- * renders them itself, in the verified-from-PAN box and the business-type
+ * renders them itself, as the leading name input and the business-type
  * question respectively.
  *
  * The BFF re-validates all of this independently (`http/signup.ts`) — these
@@ -123,7 +121,6 @@ export const BUSINESS_FIELDS: readonly BusinessField[] = [
 		min: 2,
 		max: 100,
 		message: "Use only letters, numbers and , . / : -",
-		lockWhenPrefilled: true,
 		fullWidth: true,
 	},
 	{

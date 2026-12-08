@@ -21,8 +21,9 @@ const WHOSE_PAN: readonly { who: string; which: string }[] = [
 ];
 
 /**
- * Collects and submits the user's PAN. No photo upload — the number alone is
- * verified upstream.
+ * Collects and submits the user's PAN. No photo upload, and no automatic
+ * verification or name lookup any more (withdrawn for regulatory reasons) —
+ * the number is stored for KYC and the Business step asks for the name.
  *
  * Client-side validation is for feedback only; the backend re-validates.
  */
@@ -143,7 +144,7 @@ export function PanStep({ onSubmit, busy, error }: StepProps) {
 
 			<div className="flex flex-col gap-2">
 				<Button type="submit" className="w-full" disabled={!isValid || busy}>
-					{busy ? "Verifying…" : "Continue"}
+					{busy ? "Saving…" : "Continue"}
 				</Button>
 				{/* Deliberately not "until step 3": the step list comes from the
 				    server and the PIN step is absent for some tenants, so no fixed

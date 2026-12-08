@@ -9,13 +9,12 @@ export interface SignupProfile {
 	name?: string;
 	email?: string;
 	/**
-	 * The verified PAN, from the server's profile when it carries one and
+	 * The submitted PAN, from the server's profile when it carries one and
 	 * otherwise from this session's own PAN step.
 	 *
-	 * Displayed by the Business step to name where its prefilled details came
-	 * from. Both sources can be absent at once — a reload past the PAN step,
-	 * with upstream not echoing `pancardnumber` — so every consumer must render
-	 * without it.
+	 * Only its category letter is used (see `panCategory`). Both sources can be
+	 * absent at once — a reload past the PAN step, with upstream not echoing
+	 * `pancardnumber` — so every consumer must render without it.
 	 */
 	pan?: string;
 	/**
