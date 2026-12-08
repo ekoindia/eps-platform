@@ -202,12 +202,12 @@ describe("signup endpoints", () => {
 		const res = await app.request("/signup/pan", {
 			method: "POST",
 			headers: { ...withCookie.headers, "Content-Type": "application/json" },
-			body: JSON.stringify({ pan: "ABCDE1234F" }),
+			body: JSON.stringify({ pan: "ABCCE1234F" }),
 		});
 		expect(res.status).toBe(200);
 		expect(submitPan).toHaveBeenCalledWith(
 			"9990000001",
-			"ABCDE1234F",
+			"ABCCE1234F",
 			undefined,
 		);
 	});
@@ -226,17 +226,30 @@ describe("signup endpoints", () => {
 		expect(submitPan).not.toHaveBeenCalled();
 	});
 
+	it("POST /signup/pan rejects an unallocated 4th (category) letter", async () => {
+		// Upstream no longer verifies the PAN, so the format check is the gate.
+		const submitPan = vi.fn();
+		const app = harness("signup", { submitPan });
+		const res = await app.request("/signup/pan", {
+			method: "POST",
+			headers: { ...withCookie.headers, "Content-Type": "application/json" },
+			body: JSON.stringify({ pan: "ABCDE1234F" }),
+		});
+		expect(res.status).toBe(400);
+		expect(submitPan).not.toHaveBeenCalled();
+	});
+
 	it("POST /signup/pan uppercases the PAN before submitting", async () => {
 		const submitPan = vi.fn().mockResolvedValue(inProgress);
 		const app = harness("signup", { submitPan });
 		await app.request("/signup/pan", {
 			method: "POST",
 			headers: { ...withCookie.headers, "Content-Type": "application/json" },
-			body: JSON.stringify({ pan: "abcde1234f" }),
+			body: JSON.stringify({ pan: "abcce1234f" }),
 		});
 		expect(submitPan).toHaveBeenCalledWith(
 			"9990000001",
-			"ABCDE1234F",
+			"ABCCE1234F",
 			undefined,
 		);
 	});
@@ -271,7 +284,7 @@ describe("signup endpoints", () => {
 		const res = await app.request("/signup/pan", {
 			method: "POST",
 			headers: { ...withCookie.headers, "Content-Type": "application/json" },
-			body: JSON.stringify({ pan: "ABCDE1234F" }),
+			body: JSON.stringify({ pan: "ABCCE1234F" }),
 		});
 		expect(res.status).toBe(400);
 		const errBody = (await res.json()) as {
@@ -291,7 +304,7 @@ describe("signup endpoints", () => {
 		const res = await app.request("/signup/pan", {
 			method: "POST",
 			headers: { ...withCookie.headers, "Content-Type": "application/json" },
-			body: JSON.stringify({ pan: "ABCDE1234F" }),
+			body: JSON.stringify({ pan: "ABCCE1234F" }),
 		});
 		expect(res.status).toBe(400);
 		const body = (await res.json()) as { error: unknown };
@@ -318,7 +331,7 @@ describe("signup endpoints", () => {
 		const res = await app.request("/signup/pan", {
 			method: "POST",
 			headers: { ...withCookie.headers, "Content-Type": "application/json" },
-			body: JSON.stringify({ pan: "ABCDE1234F" }),
+			body: JSON.stringify({ pan: "ABCCE1234F" }),
 		});
 		expect(((await res.json()) as { error: unknown }).error).toEqual({
 			code: "STEP_FAILED",
@@ -352,7 +365,7 @@ describe("signup endpoints", () => {
 		const res = await app.request("/signup/pan", {
 			method: "POST",
 			headers: { ...withCookie.headers, "Content-Type": "application/json" },
-			body: JSON.stringify({ pan: "ABCDE1234F" }),
+			body: JSON.stringify({ pan: "ABCCE1234F" }),
 		});
 		// `details` stays omitted rather than null, so a client can still branch
 		// on its presence alone.

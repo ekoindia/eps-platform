@@ -282,6 +282,63 @@ describe("BusinessStep name and PAN-derived business type", () => {
 	});
 });
 
+describe("BusinessStep PAN 5th-letter check", () => {
+	const warning = () => screen.queryByText(/name and PAN don't seem to match/i);
+
+	it("stays quiet when a prefilled entity name matches the PAN", () => {
+		// verifiedCompany: PAN AAATU1234E, name "Umbrella Foundation" → U.
+		renderStep({ onSubmit: noop, busy: false, error: null }, verifiedCompany);
+		expect(warning()).toBeNull();
+	});
+
+	it("warns on a prefilled entity name that does not match, without blocking", () => {
+		const onSubmit = vi.fn(async () => {});
+		renderStep(
+			{ onSubmit, busy: false, error: null },
+			{
+				mobile: "9990000001",
+				name: "Infosys Limited",
+				pan: "AAACT1234A",
+				panCategory: "C",
+			},
+		);
+		expect(warning()).toBeInTheDocument();
+		fillText();
+		fireEvent.change(screen.getByLabelText(/^state$/i), {
+			target: { value: "Karnataka" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: /continue/i }));
+		expect(onSubmit).toHaveBeenCalled();
+	});
+
+	it("checks a personal PAN only once the signatory is in, accepting either surname", () => {
+		renderStep(
+			{ onSubmit: noop, busy: false, error: null },
+			{ mobile: "9990000001", pan: "ABCPS1234K", panCategory: "P" },
+		);
+		const name = screen.getByLabelText(/company\/firm's name/i);
+		fireEvent.change(name, { target: { value: "Krishna Traders" } });
+		fireEvent.blur(name);
+		expect(warning()).toBeNull(); // signatory not settled yet
+
+		const signatory = screen.getByLabelText(/authorised signatory/i);
+		fireEvent.change(signatory, { target: { value: "Rohan Gupta" } });
+		fireEvent.blur(signatory);
+		expect(warning()).toBeInTheDocument();
+
+		fireEvent.change(signatory, { target: { value: "Rohan Sharma" } });
+		expect(warning()).toBeNull();
+	});
+
+	it("skips the check when no PAN reached the step", () => {
+		renderStep(
+			{ onSubmit: noop, busy: false, error: null },
+			{ mobile: "9990000001", name: "Infosys Limited" },
+		);
+		expect(warning()).toBeNull();
+	});
+});
+
 describe("BusinessStep PIN code lookup", () => {
 	it("fills City and State from a complete PIN code", async () => {
 		lookupPincode.mockResolvedValue({

@@ -60,7 +60,7 @@ export function PanStep({ onSubmit, busy, error }: StepProps) {
 					disabled={busy}
 					autoComplete="off"
 					autoCapitalize="characters"
-					placeholder="ABCDE1234F"
+					placeholder="ABCPE1234F"
 					aria-describedby="pan-status"
 					aria-invalid={isMalformed || undefined}
 					// `md:text-lg` is not redundant: the Input base sets `md:text-sm`,

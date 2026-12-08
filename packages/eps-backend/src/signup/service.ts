@@ -61,8 +61,12 @@ export interface SignupState {
 	crmLeadId?: string;
 }
 
-/** Shape upstream PANs must match before being forwarded to the client. */
-const PAN_PATTERN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+/**
+ * Shape upstream PANs must match before being forwarded to the client. Same
+ * strict rule as `http/signup.ts`: a PAN with an unallocated 4th letter carries
+ * no usable category, so forwarding it would buy the client nothing.
+ */
+const PAN_PATTERN = /^[A-Z]{3}[PCHFATBLJG][A-Z][0-9]{4}[A-Z]$/;
 
 /**
  * Outcome of a PIN-code lookup, as the route needs to see it.

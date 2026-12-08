@@ -1,7 +1,13 @@
 import { COMPANY_TYPES } from "./businessFields";
 
-/** Indian PAN: five letters, four digits, one letter. */
-export const PAN_PATTERN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+/**
+ * Indian PAN: three letters, a holder-category letter (one of the ten the
+ * Income Tax Department allocates), the name initial, four digits and a check
+ * letter. The only PAN check left now that upstream no longer verifies it, so
+ * the 4th letter is held to the real list rather than any letter. Mirrored in
+ * the BFF (`http/signup.ts`, `signup/service.ts`).
+ */
+export const PAN_PATTERN = /^[A-Z]{3}[PCHFATBLJG][A-Z][0-9]{4}[A-Z]$/;
 export const PAN_LENGTH = 10;
 
 /**
@@ -69,10 +75,8 @@ const PAN_CATEGORY_PHRASES: Record<string, string> = {
 /**
  * Names the holder type for the success line.
  *
- * PAN_PATTERN accepts ANY letter in the 4th position, not just the ten the
- * Income Tax Department allocates — "ABCDE1234F" is a well-formed PAN whose
- * category "D" means nothing. Those are format-valid and must not be rejected,
- * so they fall back to a phrase that claims nothing about the holder.
+ * `PAN_PATTERN` only admits the ten allocated categories, so the fallback is
+ * reached only by a caller passing null or an unknown letter directly.
  *
  * @param category - A PAN category letter, or null when unknown.
  * @returns A phrase for "Format looks right — ___."
@@ -156,4 +160,56 @@ export function orderCompanyTypes(
 		...head,
 		...COMPANY_TYPES.filter((t) => !entry.order.includes(t.value)),
 	];
+}
+
+/** Leading words that are not part of the registered name ("M/s Acme", "The Oberoi Group"). */
+const NAME_PREFIXES = new Set(["THE", "M/S", "M/S.", "MS", "MS."]);
+
+/**
+ * Splits a name into words that start with a letter, uppercased, minus any
+ * leading `NAME_PREFIXES`. Leading punctuation is stripped ("(Acme)" → ACME);
+ * words starting with a digit carry no comparable initial and are dropped.
+ */
+function nameWords(name: string): string[] {
+	const words = name
+		.toUpperCase()
+		.split(/\s+/)
+		.map((w) => w.replace(/^[^A-Z0-9]+/, ""))
+		.filter((w) => /^[A-Z]/.test(w));
+	while (words.length > 1 && NAME_PREFIXES.has(words[0])) words.shift();
+	return words;
+}
+
+/**
+ * Offline cross-check of the PAN's 5th letter against the name(s) entered.
+ *
+ * The 5th letter is the initial of the holder's surname (category P) or of the
+ * entity's name (every other category). Advisory only: titles, trade names and
+ * initials-last spellings all defeat it, so callers WARN on a mismatch, never
+ * block.
+ *
+ * ponytail: prefix skip-list is `NAME_PREFIXES`; extend it if real names keep
+ * tripping the warning.
+ *
+ * @param pan - The PAN; anything that fails `PAN_PATTERN` never mismatches.
+ * @param entityName - Company/Firm's Name.
+ * @param signatoryName - Authorised signatory; only consulted for category P,
+ * where either name's surname matching is enough.
+ * @returns True only when a comparable initial exists and none matches.
+ */
+export function panNameMismatch(
+	pan: string,
+	entityName: string,
+	signatoryName = "",
+): boolean {
+	const category = panCategory(pan);
+	if (!category) return false;
+	const expected = pan[4];
+	const initials =
+		category === "P"
+			? [entityName, signatoryName]
+					.map((n) => nameWords(n).pop()?.[0])
+					.filter((c): c is string => Boolean(c))
+			: [nameWords(entityName)[0]?.[0]].filter((c): c is string => Boolean(c));
+	return initials.length > 0 && !initials.includes(expected);
 }

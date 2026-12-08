@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Callout } from "@/components/docs/Callout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,7 +11,11 @@ import {
 	type BusinessField,
 	validateField,
 } from "./businessFields";
-import { companyTypeForPan, orderCompanyTypes } from "./panCategory";
+import {
+	companyTypeForPan,
+	orderCompanyTypes,
+	panNameMismatch,
+} from "./panCategory";
 import type { StepProps } from "./resolveSteps";
 import { useSignupProfile } from "./SignupProfileContext";
 
@@ -82,8 +87,10 @@ export function BusinessStep({ onSubmit, busy, error }: StepProps) {
 	const companyTypeOptions = orderCompanyTypes(panCat);
 
 	// Seed name/email from the profile when present — both stay editable;
-	// every other field starts empty. Computed once for the initial state — the wizard only mounts this
-	// step after SignupState (and thus the profile) has loaded, so there is no
+	// every other field starts empty. `profile.name` is already filtered to a
+	// valid name by the wizard (upstream echoes the mobile number otherwise).
+	// Computed once for the initial state — the wizard only mounts this step
+	// after SignupState (and thus the profile) has loaded, so there is no
 	// late-arriving-prop race.
 	const [values, setValues] = useState<Record<string, string>>(() => ({
 		...emptyValues(),
@@ -182,6 +189,25 @@ export function BusinessStep({ onSubmit, busy, error }: StepProps) {
 
 	const canSubmit =
 		!busy && BUSINESS_FIELDS.every((f) => !validateField(f, values[f.name]));
+
+	// Offline PAN check: its 5th letter should be the entity name's initial, or
+	// for a personal (P) PAN the surname's. Judged only on values the user has
+	// settled — a prefilled name counts as settled, a half-typed one does not —
+	// and for P only once the signatory is in too, since either surname matching
+	// is enough. Best-effort: no PAN (a reload with upstream not echoing it)
+	// means no check. A warning, never a gate.
+	const settled = (name: string): boolean =>
+		(touched[name] || (name === "name" && Boolean(profile.name))) &&
+		!validateField(specOf(name), values[name]);
+	const panMismatch =
+		Boolean(profile.pan) &&
+		settled("name") &&
+		(panCat !== "P" || settled("authorized_signatory_name")) &&
+		panNameMismatch(
+			profile.pan ?? "",
+			values.name,
+			values.authorized_signatory_name,
+		);
 
 	/** Renders one spec-driven field, label through error line. */
 	const renderField = (name: string) => {
@@ -333,6 +359,25 @@ export function BusinessStep({ onSubmit, busy, error }: StepProps) {
 							reaches you on +91 {profile.mobile}.
 						</p>
 					)}
+					{group.fields.includes("authorized_signatory_name") &&
+						panMismatch && (
+							<Callout
+								type="warning"
+								className="mt-3 mb-0"
+								label="Name and PAN don't seem to match"
+							>
+								<p className="text-sm">
+									The 5th letter of PAN {profile.pan} is{" "}
+									<strong>{profile.pan?.[4]}</strong>, which is usually the
+									first letter of{" "}
+									{panCat === "P"
+										? "the PAN holder's surname"
+										: "the registered business name"}
+									. A mismatch can get KYC rejected, so check the spelling
+									before you continue.
+								</p>
+							</Callout>
+						)}
 				</fieldset>
 			))}
 

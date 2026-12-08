@@ -946,10 +946,13 @@ and swapped in place inside one `role="status"` element:
 The error keys on the full `PAN_LENGTH`, and `normalizePan` caps input there, so it
 cannot fire mid-typing — telling someone their half-typed PAN is wrong is nagging.
 
-`panCategoryPhrase` needs its fallback: `PAN_PATTERN` accepts **any** letter in the
-4th position, not only the ten the department allocates, so `ABCDE1234F` is
-format-valid with a meaningless category `D`. Those read "a valid PAN" rather than
-inventing a holder type, and they must never be rejected.
+**The format check is strict** — `^[A-Z]{3}[PCHFATBLJG][A-Z][0-9]{4}[A-Z]$`. Since
+upstream stopped verifying PANs (2026-12) this offline check is the only gate, so
+the 4th letter must be one of the ten allocated holder categories; `ABCDE1234F`
+(category `D`) now reads "That doesn't look like a valid PAN" and Continue stays
+disabled. The same pattern is enforced in the BFF (`http/signup.ts`) and gates
+which upstream PAN `project()` forwards (`signup/service.ts`). `panCategoryPhrase`
+keeps its "a valid PAN" fallback only for direct callers passing null/unknown.
 
 The line is `role="status"`, deliberately **not** `role="alert"`. The server error
 below it is this form's alert; a second one would fight it for attention and break
@@ -1033,6 +1036,18 @@ The step renders four things, in order:
    PAN" box and the `lockWhenPrefilled` field flag are gone.
 2. **The business-type question** — always rendered, preselected from the PAN
    category when it determines one (see above).
+
+**PAN 5th-letter cross-check (warning only).** The 5th letter of a PAN is the
+initial of the entity's name, or of the holder's surname for a `P` PAN.
+`panNameMismatch()` (`panCategory.ts`) compares it offline: entity PANs against
+the first word of Company/Firm's Name (skipping a leading `The` / `M/s` and
+punctuation), `P` PANs against the last word of **either** the firm name or the
+authorised signatory — a sole proprietor's trade name rarely carries the surname.
+A mismatch shows an amber callout under "Who signs the agreement"; Continue is
+never blocked (titles, trade names and initials-last spellings defeat the rule).
+It is judged only on settled values (blurred, or the prefilled name), for `P`
+only once the signatory is in, and skipped when no PAN reached the step (reload
+with upstream not echoing `pancardnumber`).
 
 3. **Who signs the agreement** — authorised signatory and work email.
 4. **Registered address** — PIN code and City on one row, then State, then a
