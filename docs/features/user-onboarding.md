@@ -946,10 +946,13 @@ and swapped in place inside one `role="status"` element:
 The error keys on the full `PAN_LENGTH`, and `normalizePan` caps input there, so it
 cannot fire mid-typing — telling someone their half-typed PAN is wrong is nagging.
 
-`panCategoryPhrase` needs its fallback: `PAN_PATTERN` accepts **any** letter in the
-4th position, not only the ten the department allocates, so `ABCDE1234F` is
-format-valid with a meaningless category `D`. Those read "a valid PAN" rather than
-inventing a holder type, and they must never be rejected.
+**The format check is strict** — `^[A-Z]{3}[PCHFATBLJG][A-Z][0-9]{4}[A-Z]$`. Since
+upstream stopped verifying PANs (2026-12) this offline check is the only gate, so
+the 4th letter must be one of the ten allocated holder categories; `ABCDE1234F`
+(category `D`) now reads "That doesn't look like a valid PAN" and Continue stays
+disabled. The same pattern is enforced in the BFF (`http/signup.ts`) and gates
+which upstream PAN `project()` forwards (`signup/service.ts`). `panCategoryPhrase`
+keeps its "a valid PAN" fallback only for direct callers passing null/unknown.
 
 The line is `role="status"`, deliberately **not** `role="alert"`. The server error
 below it is this form's alert; a second one would fight it for attention and break
@@ -987,18 +990,13 @@ right one. `panCategory.test.ts` asserts each result is a permutation of
 `COMPANY_TYPES` — same members, no drops, no duplicates — and that any preselected
 value is the head of its own ordering.
 
-Where the category **does** determine a type (`C`, `F`), the Business step stops
-asking: the answer appears in the verified-from-PAN box with a pencil beside it,
-and the "How is the business registered?" card is not rendered at all. Where it
-does not (`P`, and every letter with no matching option), the card is shown with
-the ordering applied and nothing preselected.
-
-That trade is deliberate and worth naming: `C` and `F` are heuristics, not
-verdicts — a `C` PAN could be a Public Limited and an `F` could be a Partnership
-— and business type decides which registration document KYC asks for. The edit
-control is what makes the trade acceptable, so it is **always visible**, never a
-hover-only affordance. `BusinessStep.test.tsx` guards the case that would make it
-unreachable; see the next section.
+The "How is the business registered?" card is **always shown**. Where the
+category determines a type (`C`, `F`) it arrives preselected; where it does not
+(`P`, and every letter with no matching option) the ordering applies and nothing
+is preselected. `C` and `F` are heuristics, not verdicts — a `C` PAN could be a
+Public Limited and an `F` a Partnership — and business type decides which
+registration document KYC asks for, so the answer always stays one click from
+correction.
 
 **How the PAN reaches step 2.** Two sources, server first:
 
@@ -1013,9 +1011,9 @@ from whichever it got — the letter is never stored separately, because two fie
 holding the same fact are two fields that can disagree.
 
 **Both can be absent at once** (a reload, with upstream not echoing
-`pancardnumber`), and every consumer must render without one: the verified box
-drops to a plain "Verified" with no PAN, and the business-type question comes
-back. That is the third state, and it is tested.
+`pancardnumber`), and every consumer must render without one: the business-type
+question simply has nothing preselected. That is the third state, and it is
+tested.
 
 `BusinessStep` seeds `company_type` in its one-time lazy initialiser, so the
 category must be in the provider before that step first mounts. Component tests
@@ -1026,17 +1024,30 @@ a failed PAN submit followed by a retry with a different category.
 
 The step renders four things, in order:
 
-1. **The verified-from-PAN box** — the registered name, read-only, and (when the
-   PAN determines one) the business type with its edit control. Shown only when
-   `profile.name` is present **and** passes the name field's own pattern.
-2. **The business-type question**, when `!verifiedBoxVisible || !autoFilledType
-|| editingType`.
+1. **Company/Firm's Name** — always an editable input. PAN verification and the
+   PAN→name lookup were withdrawn for regulatory reasons (2026-12), so the PAN
+   step only stores the number and nothing vouches for a name. If upstream's
+   profile still carries `name` (e.g. a returning account) it is a prefill, not
+   a lock. Upstream now echoes the **mobile number** as `name`, so
+   `SignupWizard` passes it through `usableName()` (`businessFields.ts`): any
+   value failing the name field's own rules (digits-only, `&`, blank) is
+   dropped and the input starts empty. The name rule itself now requires at
+   least one letter, client and BFF alike. The old read-only "Verified from
+   PAN" box and the `lockWhenPrefilled` field flag are gone.
+2. **The business-type question** — always rendered, preselected from the PAN
+   category when it determines one (see above).
 
-   That first clause is load-bearing. An upstream name containing `&` fails the
-   field pattern, so the box does not render; a predicate testing only the PAN
-   category would then hide the sole control for a required field and leave the
-   form permanently unsubmittable. When the box cannot render, the editable
-   Company/Firm's Name input comes back too.
+**PAN 5th-letter cross-check (warning only).** The 5th letter of a PAN is the
+initial of the entity's name, or of the holder's surname for a `P` PAN.
+`panNameMismatch()` (`panCategory.ts`) compares it offline: entity PANs against
+the first word of Company/Firm's Name (skipping a leading `The` / `M/s` and
+punctuation), `P` PANs against the last word of **either** the firm name or the
+authorised signatory — a sole proprietor's trade name rarely carries the surname.
+A mismatch shows an amber callout under "Who signs the agreement"; Continue is
+never blocked (titles, trade names and initials-last spellings defeat the rule).
+It is judged only on settled values (blurred, or the prefilled name), for `P`
+only once the signatory is in, and skipped when no PAN reached the step (reload
+with upstream not echoing `pancardnumber`).
 
 3. **Who signs the agreement** — authorised signatory and work email.
 4. **Registered address** — PIN code and City on one row, then State, then a

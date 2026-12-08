@@ -10,7 +10,7 @@ describe("PanStep", () => {
 		const button = screen.getByRole("button", { name: /continue/i });
 		expect(button).toBeDisabled();
 		fireEvent.change(screen.getByLabelText(/pan/i), {
-			target: { value: "ABCDE1234F" },
+			target: { value: "ABCCE1234F" },
 		});
 		expect(button).toBeEnabled();
 	});
@@ -26,18 +26,18 @@ describe("PanStep", () => {
 	it("uppercases typed input", () => {
 		render(<PanStep onSubmit={noop} busy={false} error={null} />);
 		const input = screen.getByLabelText(/pan/i) as HTMLInputElement;
-		fireEvent.change(input, { target: { value: "abcde1234f" } });
-		expect(input.value).toBe("ABCDE1234F");
+		fireEvent.change(input, { target: { value: "abcce1234f" } });
+		expect(input.value).toBe("ABCCE1234F");
 	});
 
 	it("submits the PAN", async () => {
 		const onSubmit = vi.fn().mockResolvedValue(undefined);
 		render(<PanStep onSubmit={onSubmit} busy={false} error={null} />);
 		fireEvent.change(screen.getByLabelText(/pan/i), {
-			target: { value: "ABCDE1234F" },
+			target: { value: "ABCCE1234F" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: /continue/i }));
-		expect(onSubmit).toHaveBeenCalledWith({ pan: "ABCDE1234F" });
+		expect(onSubmit).toHaveBeenCalledWith({ pan: "ABCCE1234F" });
 	});
 
 	it("disables the field and button while busy", () => {
@@ -89,9 +89,9 @@ describe("PanStep", () => {
 		// ran, so "ABCDE 1234 F" arrived as "ABCDE 1234" and lost the final letter.
 		render(<PanStep onSubmit={noop} busy={false} error={null} />);
 		const input = screen.getByLabelText(/pan/i);
-		fireEvent.change(input, { target: { value: "abcde 1234 f" } });
+		fireEvent.change(input, { target: { value: "abcce 1234 f" } });
 
-		expect(input).toHaveValue("ABCDE1234F");
+		expect(input).toHaveValue("ABCCE1234F");
 		expect(screen.getByRole("button", { name: /continue/i })).toBeEnabled();
 	});
 
@@ -107,8 +107,8 @@ describe("PanStep", () => {
 	it("still caps input at ten characters", () => {
 		render(<PanStep onSubmit={noop} busy={false} error={null} />);
 		const input = screen.getByLabelText(/pan/i);
-		fireEvent.change(input, { target: { value: "ABCDE1234FGHIJ" } });
-		expect(input).toHaveValue("ABCDE1234F");
+		fireEvent.change(input, { target: { value: "ABCCE1234FGHIJ" } });
+		expect(input).toHaveValue("ABCCE1234F");
 	});
 
 	it("shows the trust line before anything is typed", () => {
@@ -128,16 +128,17 @@ describe("PanStep", () => {
 		);
 	});
 
-	it("succeeds without naming a holder type for an unallocated category", () => {
-		// 4th letter "D" is format-valid but not a category the department issues.
+	it("rejects a PAN whose 4th letter is not an allocated category", () => {
+		// "D" is not one of the ten holder categories. With no upstream
+		// verification any more, the offline format check is the only gate.
 		render(<PanStep onSubmit={noop} busy={false} error={null} />);
 		fireEvent.change(screen.getByLabelText(/pan/i), {
 			target: { value: "ABCDE1234F" },
 		});
 		expect(screen.getByRole("status")).toHaveTextContent(
-			"Format looks right — a valid PAN.",
+			"That doesn't look like a valid PAN.",
 		);
-		expect(screen.getByRole("button", { name: /continue/i })).toBeEnabled();
+		expect(screen.getByRole("button", { name: /continue/i })).toBeDisabled();
 	});
 
 	it("shows the success line AND the personal-PAN callout together", () => {

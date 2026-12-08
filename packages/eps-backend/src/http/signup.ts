@@ -17,8 +17,11 @@ import { ATTRIBUTION_KEYS, SignupStepError } from "../signup/service";
 import { AppError } from "./errors";
 import type { AppEnv } from "./requestId";
 
-/** Indian PAN: five letters, four digits, one letter. */
-const PAN_PATTERN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+/**
+ * Indian PAN: three letters, one of the ten allocated holder-category letters,
+ * a letter, four digits, a letter. Mirrors the client's `panCategory.ts`.
+ */
+const PAN_PATTERN = /^[A-Z]{3}[PCHFATBLJG][A-Z][0-9]{4}[A-Z]$/;
 
 /** Indian postal code: exactly six digits. Mirrors `BUSINESS_RULES` below. */
 const PINCODE_PATTERN = /^\d{6}$/;
@@ -38,7 +41,14 @@ const BUSINESS_RULES: Record<
 	string,
 	{ pattern: RegExp; min: number; max: number; required: boolean }
 > = {
-	name: { pattern: /^[-a-zA-Z0-9 ,./:]+$/, min: 2, max: 100, required: true },
+	// Must contain a letter — a digits-only value (e.g. the mobile number
+	// upstream now echoes as `name`) is never a business name.
+	name: {
+		pattern: /^(?=.*[a-zA-Z])[-a-zA-Z0-9 ,./:]+$/,
+		min: 2,
+		max: 100,
+		required: true,
+	},
 	// 1-5 plus Individual's 7 — the exact value set of the client's COMPANY_TYPES.
 	company_type: { pattern: /^(?:[1-5]|7)$/, min: 1, max: 1, required: true },
 	authorized_signatory_name: {

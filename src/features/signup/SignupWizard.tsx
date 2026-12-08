@@ -14,6 +14,7 @@ import { ApiError, signupClient, type SignupState } from "@/lib/auth/client";
 import { refreshCrmLead } from "@/lib/crm/lead-store";
 import { cn } from "@/lib/utils";
 import { withRetries } from "@/lib/retry";
+import { usableName } from "./businessFields";
 import { panCategory } from "./panCategory";
 import { resolveSteps } from "./resolveSteps";
 import { SignupProfileProvider } from "./SignupProfileContext";
@@ -231,7 +232,10 @@ export function SignupWizard() {
 						<SignupProfileProvider
 							profile={{
 								mobile: state.mobile,
-								name: state.name,
+								// Upstream echoes the mobile number as `name` now that no
+								// PAN lookup fills it; anything that is not a valid name
+								// is dropped so the Business step starts blank.
+								name: usableName(state.name),
 								email: state.email,
 								pan,
 								// Always derived, never stored beside the PAN: two fields

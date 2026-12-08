@@ -1,5 +1,5 @@
-import { CheckCircle2, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Callout } from "@/components/docs/Callout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,12 +7,15 @@ import { signupClient } from "@/lib/auth/client";
 import {
 	BUSINESS_FIELDS,
 	BUSINESS_GROUPS,
-	COMPANY_TYPES,
 	INDIAN_STATES,
 	type BusinessField,
 	validateField,
 } from "./businessFields";
-import { companyTypeForPan, orderCompanyTypes } from "./panCategory";
+import {
+	companyTypeForPan,
+	orderCompanyTypes,
+	panNameMismatch,
+} from "./panCategory";
 import type { StepProps } from "./resolveSteps";
 import { useSignupProfile } from "./SignupProfileContext";
 
@@ -67,24 +70,27 @@ const emptyValues = (): Record<string, string> =>
  *
  * Most of the form is generated from `BUSINESS_FIELDS`, so a field is declared
  * once and both rendered and validated from that one entry. Two fields are
- * rendered by hand instead: the registered name, which is shown as verified
- * rather than asked for, and the business type, which is only asked for when
- * the PAN cannot answer it. Client validation is for feedback only — the BFF
- * re-checks every field before calling upstream.
+ * placed by hand instead: the registered name, always an editable input (the
+ * PAN is no longer verified upstream, so there is no name to vouch for), and
+ * the business type, preselected when the PAN's category determines one.
+ * Client validation is for feedback only — the BFF re-checks every field
+ * before calling upstream.
  */
 export function BusinessStep({ onSubmit, busy, error }: StepProps) {
 	const profile = useSignupProfile();
 	// The PAN's holder-type letter narrows Business Type: for the categories
 	// that determine one it supplies the answer outright, and it floats that
 	// category's candidates to the top of the list either way. It is evidence,
-	// not a verdict — hence the edit control on the answer below.
+	// not a verdict — hence it only preselects an always-visible question.
 	const panCat = profile.panCategory ?? null;
 	const autoFilledType = companyTypeForPan(panCat);
 	const companyTypeOptions = orderCompanyTypes(panCat);
 
-	// Seed name/email from the profile when present; every other field starts
-	// empty. Computed once for the initial state — the wizard only mounts this
-	// step after SignupState (and thus the profile) has loaded, so there is no
+	// Seed name/email from the profile when present — both stay editable;
+	// every other field starts empty. `profile.name` is already filtered to a
+	// valid name by the wizard (upstream echoes the mobile number otherwise).
+	// Computed once for the initial state — the wizard only mounts this step
+	// after SignupState (and thus the profile) has loaded, so there is no
 	// late-arriving-prop race.
 	const [values, setValues] = useState<Record<string, string>>(() => ({
 		...emptyValues(),
@@ -93,7 +99,6 @@ export function BusinessStep({ onSubmit, busy, error }: StepProps) {
 		company_type: autoFilledType ?? "",
 	}));
 	const [touched, setTouched] = useState<Record<string, boolean>>({});
-	const [editingType, setEditingType] = useState(false);
 	const [lookingUp, setLookingUp] = useState(false);
 
 	// Provenance for the two lookup-filled fields, so a later lookup knows what
@@ -103,21 +108,6 @@ export function BusinessStep({ onSubmit, busy, error }: StepProps) {
 	const editedByUser = useRef<Set<string>>(new Set());
 	const filledByLookup = useRef<Set<string>>(new Set());
 
-	const nameSpec = specOf("name");
-	// The verified box stands in for the name input. It needs a name that is
-	// both present and valid: an upstream name containing "&" fails the field
-	// pattern, and showing it as verified would leave the form permanently
-	// unsubmittable with nowhere to fix it.
-	const nameVerified =
-		Boolean(profile.name) && !validateField(nameSpec, profile.name ?? "");
-	// Ask the question whenever the PAN did not answer it, the user reopened it,
-	// OR the verified box is not rendering — without that last clause a C/F PAN
-	// with an unusable name would hide the only control for a required field.
-	const showTypeQuestion = !nameVerified || !autoFilledType || editingType;
-	const selectedTypeLabel = COMPANY_TYPES.find(
-		(t) => t.value === values.company_type,
-	)?.label;
-
 	/** Records a user edit and marks the field as theirs, not the lookup's. */
 	const set = (name: string, value: string) => {
 		if (LOOKUP_FIELDS.includes(name)) {
@@ -125,14 +115,6 @@ export function BusinessStep({ onSubmit, busy, error }: StepProps) {
 			filledByLookup.current.delete(name);
 		}
 		setValues((prev) => ({ ...prev, [name]: value }));
-	};
-
-	/** A field is locked when its spec opts in AND the profile actually prefilled it. */
-	const isLocked = (field: BusinessField): boolean => {
-		if (!field.lockWhenPrefilled) return false;
-		if (field.name === "name") return nameVerified;
-		if (field.name === "email") return Boolean(profile.email);
-		return false;
 	};
 
 	// Fill City and State from the PIN code. No debounce and none needed: a
@@ -208,6 +190,25 @@ export function BusinessStep({ onSubmit, busy, error }: StepProps) {
 	const canSubmit =
 		!busy && BUSINESS_FIELDS.every((f) => !validateField(f, values[f.name]));
 
+	// Offline PAN check: its 5th letter should be the entity name's initial, or
+	// for a personal (P) PAN the surname's. Judged only on values the user has
+	// settled — a prefilled name counts as settled, a half-typed one does not —
+	// and for P only once the signatory is in too, since either surname matching
+	// is enough. Best-effort: no PAN (a reload with upstream not echoing it)
+	// means no check. A warning, never a gate.
+	const settled = (name: string): boolean =>
+		(touched[name] || (name === "name" && Boolean(profile.name))) &&
+		!validateField(specOf(name), values[name]);
+	const panMismatch =
+		Boolean(profile.pan) &&
+		settled("name") &&
+		(panCat !== "P" || settled("authorized_signatory_name")) &&
+		panNameMismatch(
+			profile.pan ?? "",
+			values.name,
+			values.authorized_signatory_name,
+		);
+
 	/** Renders one spec-driven field, label through error line. */
 	const renderField = (name: string) => {
 		const field = specOf(name);
@@ -248,7 +249,6 @@ export function BusinessStep({ onSubmit, busy, error }: StepProps) {
 						id={name}
 						value={values[name]}
 						disabled={busy}
-						readOnly={isLocked(field)}
 						maxLength={field.max}
 						placeholder={field.placeholder}
 						type={field.inputMode === "email" ? "email" : "text"}
@@ -256,9 +256,6 @@ export function BusinessStep({ onSubmit, busy, error }: StepProps) {
 						autoComplete="off"
 						aria-invalid={fieldError ? true : undefined}
 						aria-describedby={describedBy}
-						className={
-							isLocked(field) ? "bg-muted text-muted-foreground" : undefined
-						}
 						onChange={(e) => set(name, e.target.value)}
 						onBlur={() => setTouched((t) => ({ ...t, [name]: true }))}
 					/>
@@ -305,97 +302,42 @@ export function BusinessStep({ onSubmit, busy, error }: StepProps) {
 					Now, your business details
 				</h2>
 				<p className="text-muted-foreground">
-					Your name came from the PAN. One question about your business, then
-					the address.
+					Who you are, how the business is registered, then the address.
 				</p>
 			</div>
 
-			{/* Same geometry as PanAside's soft box, in the success tone. Not a
-			    <Callout>: its green variant renders a lightbulb and a "Tip" label,
-			    which is not what a confirmation reads as. */}
-			{nameVerified && (
-				<div className="flex flex-col gap-1 rounded-lg border border-eko-success/25 bg-eko-success/5 p-4">
-					<p className="flex items-center gap-1.5 text-xs font-bold tracking-[0.12em] text-eko-success uppercase">
-						<CheckCircle2 className="h-4 w-4 shrink-0" />
-						{/* The PAN is shown only when we still have it — the server
-						    forwards it once upstream back-fills the profile, and this
-						    session's own copy dies on reload. */}
-						{profile.pan ? `Verified from PAN ${profile.pan}` : "Verified"}
-					</p>
-					<div className="flex flex-col">
-						<span className="text-[0.7rem] text-muted-foreground">
-							Registered name
-						</span>
-						<span className="text-base font-semibold text-foreground">
-							{profile.name}
-						</span>
-					</div>
-					{autoFilledType && !editingType && (
-						<div className="flex flex-col">
-							<span className="text-[0.7rem] text-muted-foreground">
-								Business type
-							</span>
-							<span className="flex items-center gap-2 text-base font-semibold text-foreground">
-								{selectedTypeLabel}
-								{/* Always visible, never hover-only: the PAN narrows the
-								    business type but does not prove it, so the way to
-								    correct it has to be as findable as the value. */}
-								<button
-									type="button"
-									aria-label="Change business type"
-									disabled={busy}
-									className="text-muted-foreground hover:text-foreground disabled:opacity-50"
-									onClick={() => setEditingType(true)}
-								>
-									<Pencil className="h-3.5 w-3.5" />
-								</button>
-							</span>
-						</div>
-					)}
-				</div>
-			)}
+			<div className="grid gap-4 sm:grid-cols-2">{renderField("name")}</div>
 
-			{/* The name input only appears when the verified box could not — a
-			    missing upstream name, or one that fails the field's own pattern. */}
-			{!nameVerified && (
-				<div className="grid gap-4 sm:grid-cols-2">{renderField("name")}</div>
-			)}
-
-			{showTypeQuestion && (
-				<div className="flex flex-col gap-2 rounded-lg border-2 border-eko-navy p-4">
-					<h3 className="text-base font-semibold">
-						How is the business registered?
-					</h3>
-					<p className="text-sm text-muted-foreground">
-						{autoFilledType
-							? "Pick what's on your registration certificate — it decides which documents we ask for at KYC."
-							: "Your PAN doesn't say which of these you are. Pick what's on your registration certificate — it decides which documents we ask for at KYC."}
-					</p>
-					<select
-						id="company_type"
-						aria-label="Business Type"
-						value={values.company_type}
-						disabled={busy}
-						className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs disabled:opacity-50"
-						aria-invalid={errorFor(specOf("company_type")) ? true : undefined}
-						onChange={(e) => set("company_type", e.target.value)}
-						onBlur={() =>
-							setTouched((t) => ({ ...t, company_type: true }))
-						}
-					>
-						<option value="">Select business type…</option>
-						{companyTypeOptions.map((o) => (
-							<option key={o.value} value={o.value}>
-								{o.label}
-							</option>
-						))}
-					</select>
-					<p className="text-xs text-muted-foreground">
-						Not sure? Your certificate of registration names it on the first
-						page.
-					</p>
-				</div>
-			)}
+			<div className="flex flex-col gap-2 rounded-lg border-2 border-eko-navy p-4">
+				<h3 className="text-base font-semibold">
+					How is the business registered?
+				</h3>
+				<p className="text-sm text-muted-foreground">
+					{autoFilledType
+						? "Pick what's on your registration certificate — it decides which documents we ask for at KYC."
+						: "Your PAN doesn't say which of these you are. Pick what's on your registration certificate — it decides which documents we ask for at KYC."}
+				</p>
+				<select
+					id="company_type"
+					aria-label="Business Type"
+					value={values.company_type}
+					disabled={busy}
+					className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs disabled:opacity-50"
+					aria-invalid={errorFor(specOf("company_type")) ? true : undefined}
+					onChange={(e) => set("company_type", e.target.value)}
+					onBlur={() => setTouched((t) => ({ ...t, company_type: true }))}
+				>
+					<option value="">Select business type…</option>
+					{companyTypeOptions.map((o) => (
+						<option key={o.value} value={o.value}>
+							{o.label}
+						</option>
+					))}
+				</select>
+				<p className="text-xs text-muted-foreground">
+					Not sure? Your certificate of registration names it on the first page.
+				</p>
+			</div>
 
 			{BUSINESS_GROUPS.map((group) => (
 				// No divider rule: a `legend` renders inside its fieldset's border
@@ -417,6 +359,25 @@ export function BusinessStep({ onSubmit, busy, error }: StepProps) {
 							reaches you on +91 {profile.mobile}.
 						</p>
 					)}
+					{group.fields.includes("authorized_signatory_name") &&
+						panMismatch && (
+							<Callout
+								type="warning"
+								className="mt-3 mb-0"
+								label="Name and PAN don't seem to match"
+							>
+								<p className="text-sm">
+									The 5th letter of PAN {profile.pan} is{" "}
+									<strong>{profile.pan?.[4]}</strong>, which is usually the
+									first letter of{" "}
+									{panCat === "P"
+										? "the PAN holder's surname"
+										: "the registered business name"}
+									. A mismatch can get KYC rejected, so check the spelling
+									before you continue.
+								</p>
+							</Callout>
+						)}
 				</fieldset>
 			))}
 

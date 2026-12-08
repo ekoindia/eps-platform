@@ -8,6 +8,8 @@ import {
 	PAN_CATEGORY_LABELS,
 	panCategory,
 	panCategoryPhrase,
+	panNameMismatch,
+	PAN_PATTERN,
 } from "./panCategory";
 
 /** Builds a well-formed PAN carrying `letter` in the 4th position. */
@@ -69,13 +71,11 @@ describe("panCategoryPhrase", () => {
 		expect(panCategoryPhrase("P")).toBe("an individual's PAN");
 	});
 
-	it("falls back without claiming a holder type for an unallocated letter", () => {
-		// PAN_PATTERN accepts ANY letter in the 4th position, not just the ten the
-		// department allocates — "ABCDE1234F" is format-valid with category "D".
-		// Those must still read as success, just without inventing a holder type.
-		expect(panCategory("ABCDE1234F")).toBe("D");
+	it("falls back without claiming a holder type for an unknown letter", () => {
+		// PAN_PATTERN now admits only the ten allocated categories, so
+		// "ABCDE1234F" has no category at all; the fallback covers direct calls.
+		expect(panCategory("ABCDE1234F")).toBeNull();
 		expect(panCategoryPhrase("D")).toBe("a valid PAN");
-		expect(panCategoryPhrase("Z")).toBe("a valid PAN");
 		expect(panCategoryPhrase(null)).toBe("a valid PAN");
 	});
 });
@@ -153,5 +153,59 @@ describe("orderCompanyTypes", () => {
 			const prefill = companyTypeForPan(category);
 			if (prefill) expect(known.has(prefill)).toBe(true);
 		}
+	});
+});
+
+describe("PAN_PATTERN", () => {
+	it("accepts every allocated holder category in the 4th position", () => {
+		for (const letter of "PCHFATBLJG") {
+			expect(PAN_PATTERN.test(panWith(letter))).toBe(true);
+		}
+	});
+
+	it("rejects an unallocated 4th letter and malformed shapes", () => {
+		for (const letter of "DEIKMNOQRSUVWXYZ") {
+			expect(PAN_PATTERN.test(panWith(letter))).toBe(false);
+		}
+		expect(PAN_PATTERN.test("ABCP11234F")).toBe(false); // 5th must be a letter
+		expect(PAN_PATTERN.test("ABCPE123AF")).toBe(false);
+		expect(PAN_PATTERN.test("ABCPE12345")).toBe(false);
+	});
+});
+
+describe("panNameMismatch", () => {
+	it("matches an entity PAN's 5th letter to the name's first letter", () => {
+		expect(panNameMismatch("AAACT1234A", "Tata Consultancy Services")).toBe(
+			false,
+		);
+		expect(panNameMismatch("AAAFK1234A", "KPMG India LLP")).toBe(false);
+		expect(panNameMismatch("AAATR1234A", "reliance foundation")).toBe(false);
+		expect(panNameMismatch("AAACT1234A", "Infosys Limited")).toBe(true);
+	});
+
+	it("skips a leading 'The' or 'M/s' and leading punctuation", () => {
+		expect(panNameMismatch("AAACO1234A", "The Oberoi Group")).toBe(false);
+		expect(panNameMismatch("AAAFA1234A", "M/s Acme Traders")).toBe(false);
+		expect(panNameMismatch("AAAFA1234A", "(Acme) Traders")).toBe(false);
+	});
+
+	it("matches a personal PAN against either name's surname", () => {
+		expect(panNameMismatch("ABCPS1234K", "Rohan Sharma", "")).toBe(false);
+		expect(panNameMismatch("ABCPS1234K", "R. K. Sharma", "")).toBe(false);
+		// Trade name doesn't carry the surname, the signatory does.
+		expect(
+			panNameMismatch("ABCPS1234K", "Krishna Traders", "Rohan Sharma"),
+		).toBe(false);
+		expect(
+			panNameMismatch("ABCPS1234K", "Krishna Traders", "Rohan Gupta"),
+		).toBe(true);
+	});
+
+	it("never claims a mismatch without a comparable letter or a valid PAN", () => {
+		expect(panNameMismatch("AAACT1234A", "")).toBe(false);
+		expect(panNameMismatch("AAACT1234A", "123 Retail")).toBe(true); // R vs T
+		expect(panNameMismatch("AAACT1234A", "24/7")).toBe(false);
+		expect(panNameMismatch("ABCDE1234F", "Anything")).toBe(false);
+		expect(panNameMismatch("", "Anything")).toBe(false);
 	});
 });

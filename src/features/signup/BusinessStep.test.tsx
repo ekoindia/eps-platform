@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BusinessStep } from "./BusinessStep";
 import {
@@ -15,7 +21,7 @@ const lookupPincode = vi.mocked(signupClient.lookupPincode);
 
 const noop = async () => {};
 
-/** A profile whose name renders the verified box, with a Company-category PAN. */
+/** A profile with an upstream name and a Company-category PAN. */
 const verifiedCompany: SignupProfile = {
 	mobile: "9990000001",
 	name: "Umbrella Foundation",
@@ -183,7 +189,6 @@ describe("BusinessStep", () => {
 		);
 		const email = screen.getByLabelText(/work email/i);
 		expect(email).toHaveValue("asha@acme.in");
-		// Only `name` sets `lockWhenPrefilled`; the work email stays correctable.
 		expect(email).not.toHaveAttribute("readonly");
 	});
 
@@ -195,52 +200,46 @@ describe("BusinessStep", () => {
 	});
 });
 
-describe("BusinessStep verified-from-PAN box", () => {
-	it("shows the registered name and the PAN it came from", () => {
+describe("BusinessStep name and PAN-derived business type", () => {
+	it("prefills the name from the profile but leaves it editable", () => {
+		// PAN verification is gone, so an upstream name is a suggestion, never a
+		// locked "verified" value.
 		renderStep({ onSubmit: noop, busy: false, error: null }, verifiedCompany);
-		expect(screen.getByText(/verified from PAN AAATU1234E/i)).toBeInTheDocument();
-		expect(screen.getByText("Umbrella Foundation")).toBeInTheDocument();
-		// The name is shown, not asked for.
-		expect(screen.queryByLabelText(/company\/firm's name/i)).toBeNull();
+		const name = screen.getByLabelText(/company\/firm's name/i);
+		expect(name).toHaveValue("Umbrella Foundation");
+		expect(name).not.toHaveAttribute("readonly");
+		expect(screen.queryByText(/verified/i)).toBeNull();
 	});
 
-	it("omits the PAN when neither the server nor this session has one", () => {
-		// The reload case: the profile still carries the name, but the PAN is gone.
-		renderStep({ onSubmit: noop, busy: false, error: null }, {
-			...verifiedCompany,
-			pan: undefined,
+	it("submits the name the user typed over the prefill", () => {
+		const onSubmit = vi.fn(async () => {});
+		renderStep({ onSubmit, busy: false, error: null }, verifiedCompany);
+		fillText();
+		fireEvent.change(screen.getByLabelText(/^state$/i), {
+			target: { value: "Karnataka" },
 		});
-		expect(screen.getByText("Umbrella Foundation")).toBeInTheDocument();
-		expect(screen.queryByText(/from PAN/i)).toBeNull();
-	});
-
-	it("answers the business type from the PAN instead of asking", () => {
-		renderStep({ onSubmit: noop, busy: false, error: null }, verifiedCompany);
-		expect(screen.getByText("Private Limited")).toBeInTheDocument();
-		expect(screen.queryByText(/how is the business registered/i)).toBeNull();
-	});
-
-	it("reveals the question when the type is edited, and drops it from the box", () => {
-		renderStep({ onSubmit: noop, busy: false, error: null }, verifiedCompany);
-		fireEvent.click(
-			screen.getByRole("button", { name: /change business type/i }),
+		fireEvent.click(screen.getByRole("button", { name: /continue/i }));
+		expect(onSubmit).toHaveBeenCalledWith(
+			expect.objectContaining({ name: "Acme Retail", company_type: "1" }),
 		);
+	});
+
+	it("preselects the business type from the PAN but still shows the question", () => {
+		renderStep({ onSubmit: noop, busy: false, error: null }, verifiedCompany);
 		expect(
 			screen.getByText(/how is the business registered/i),
 		).toBeInTheDocument();
 		expect(screen.getByLabelText(/business type/i)).toHaveValue("1");
-		// The box keeps the name but no longer states the type.
-		expect(screen.getByText("Umbrella Foundation")).toBeInTheDocument();
-		expect(
-			screen.queryByRole("button", { name: /change business type/i }),
-		).toBeNull();
 	});
 
 	it("asks the question for a PAN category that cannot answer it", () => {
-		renderStep({ onSubmit: noop, busy: false, error: null }, {
-			...verifiedCompany,
-			panCategory: "P",
-		});
+		renderStep(
+			{ onSubmit: noop, busy: false, error: null },
+			{
+				...verifiedCompany,
+				panCategory: "P",
+			},
+		);
 		expect(
 			screen.getByText(/your PAN doesn't say which of these you are/i),
 		).toBeInTheDocument();
@@ -248,36 +247,95 @@ describe("BusinessStep verified-from-PAN box", () => {
 		expect(businessTypeValues().slice(0, 2)).toEqual(["3", "7"]);
 	});
 
-	it("still asks the question when the name is unusable, so the field stays reachable", () => {
-		// "&" fails the name pattern, so the verified box cannot render. Without
-		// the guard this C-category PAN would hide the only Business Type control
-		// and leave a required field with no input.
-		renderStep({ onSubmit: noop, busy: false, error: null }, {
-			...verifiedCompany,
-			name: "Tata & Sons",
-		});
-		expect(
-			screen.getByText(/how is the business registered/i),
-		).toBeInTheDocument();
+	it("lets the user fix an upstream name the pattern rejects", () => {
+		renderStep(
+			{ onSubmit: noop, busy: false, error: null },
+			{
+				...verifiedCompany,
+				name: "Tata & Sons",
+			},
+		);
 		const name = screen.getByLabelText(/company\/firm's name/i);
 		expect(name).toHaveValue("Tata & Sons");
-		expect(name).not.toHaveAttribute("readonly");
+		fireEvent.blur(name);
+		expect(screen.getByText(/use only letters/i)).toBeInTheDocument();
+		fireEvent.change(name, { target: { value: "Tata and Sons" } });
+		expect(screen.queryByText(/use only letters/i)).toBeNull();
 	});
 
-	it("falls back to the name input when the profile has no name", () => {
+	it("starts the name empty when the profile has none", () => {
 		renderStep({ onSubmit: noop, busy: false, error: null });
-		expect(screen.queryByText(/verified/i)).toBeNull();
 		expect(screen.getByLabelText(/company\/firm's name/i)).toHaveValue("");
 	});
 
 	it("floats the PAN category's candidates to the top without dropping any", () => {
-		renderStep({ onSubmit: noop, busy: false, error: null }, {
-			mobile: "9990000001",
-			panCategory: "F",
-		});
+		renderStep(
+			{ onSubmit: noop, busy: false, error: null },
+			{
+				mobile: "9990000001",
+				panCategory: "F",
+			},
+		);
 		const options = businessTypeValues();
 		expect(options.slice(0, 2)).toEqual(["4", "2"]); // LLP, Partnership
 		expect(options).toHaveLength(6); // every option still selectable
+	});
+});
+
+describe("BusinessStep PAN 5th-letter check", () => {
+	const warning = () => screen.queryByText(/name and PAN don't seem to match/i);
+
+	it("stays quiet when a prefilled entity name matches the PAN", () => {
+		// verifiedCompany: PAN AAATU1234E, name "Umbrella Foundation" → U.
+		renderStep({ onSubmit: noop, busy: false, error: null }, verifiedCompany);
+		expect(warning()).toBeNull();
+	});
+
+	it("warns on a prefilled entity name that does not match, without blocking", () => {
+		const onSubmit = vi.fn(async () => {});
+		renderStep(
+			{ onSubmit, busy: false, error: null },
+			{
+				mobile: "9990000001",
+				name: "Infosys Limited",
+				pan: "AAACT1234A",
+				panCategory: "C",
+			},
+		);
+		expect(warning()).toBeInTheDocument();
+		fillText();
+		fireEvent.change(screen.getByLabelText(/^state$/i), {
+			target: { value: "Karnataka" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: /continue/i }));
+		expect(onSubmit).toHaveBeenCalled();
+	});
+
+	it("checks a personal PAN only once the signatory is in, accepting either surname", () => {
+		renderStep(
+			{ onSubmit: noop, busy: false, error: null },
+			{ mobile: "9990000001", pan: "ABCPS1234K", panCategory: "P" },
+		);
+		const name = screen.getByLabelText(/company\/firm's name/i);
+		fireEvent.change(name, { target: { value: "Krishna Traders" } });
+		fireEvent.blur(name);
+		expect(warning()).toBeNull(); // signatory not settled yet
+
+		const signatory = screen.getByLabelText(/authorised signatory/i);
+		fireEvent.change(signatory, { target: { value: "Rohan Gupta" } });
+		fireEvent.blur(signatory);
+		expect(warning()).toBeInTheDocument();
+
+		fireEvent.change(signatory, { target: { value: "Rohan Sharma" } });
+		expect(warning()).toBeNull();
+	});
+
+	it("skips the check when no PAN reached the step", () => {
+		renderStep(
+			{ onSubmit: noop, busy: false, error: null },
+			{ mobile: "9990000001", name: "Infosys Limited" },
+		);
+		expect(warning()).toBeNull();
 	});
 });
 
