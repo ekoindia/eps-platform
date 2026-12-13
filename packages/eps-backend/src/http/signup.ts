@@ -159,13 +159,18 @@ export function mountSignup(
 		zoho: ZohoClient;
 		cfg: Config;
 		auth: AuthProvider;
+		/**
+		 * Sends the "signup complete" Google Ads conversion for a Lead. Absent
+		 * when Google Ads is not configured. See `signup/ads-conversion.ts`.
+		 */
+		recordSignupConversion?: (leadId: string) => Promise<void>;
 	},
 ): void {
 	// `cfg` is accepted for interface parity with the rest of the BFF's mount
 	// functions but no longer read here: the session upgrade below only mints
 	// on a `found` profile, which always carries its own `orgId` (no
 	// `cfg.eko.defaultOrgId` fallback needed).
-	const { sessions, signup, eko, zoho, auth } = deps;
+	const { sessions, signup, eko, zoho, auth, recordSignupConversion } = deps;
 
 	/**
 	 * Resolves the caller's claim, or throws unless this is a signup session.
@@ -234,6 +239,21 @@ export function mountSignup(
 		sid?: string,
 	): Promise<Response> {
 		if (state.status === "done") {
+			// Before, and independent of, the session upgrade below: onboarding is
+			// already complete upstream, so an upgrade that bails or fails must not
+			// cost the conversion. The recorder dedupes repeat visits itself.
+			if (recordSignupConversion && state.crmLeadId) {
+				const leadId = state.crmLeadId;
+				// ponytail: fire-and-forget keeps Zoho + Google off the response
+				// path. Safe on the long-lived VM process; a serverless deploy
+				// (api/index.ts) could freeze it mid-flight — await it there.
+				void recordSignupConversion(leadId).catch((err) => {
+					console.error("[ads] signup conversion failed (stays pending)", {
+						leadId,
+						err,
+					});
+				});
+			}
 			try {
 				const profile = await eko.getProfile({
 					mobile,

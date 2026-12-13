@@ -189,6 +189,83 @@ export interface Config {
 	 * public site bundle. Absent → that route answers 404 `NOT_CONFIGURED`.
 	 */
 	aadhaarRsaPublicKeyProd?: string;
+	/**
+	 * Present only when `GOOGLE_ADS_ENABLED=true`, which arms the
+	 * "signup complete" offline conversion sent to Google Ads through the Data
+	 * Manager API. Absent → no conversion is ever sent. See
+	 * docs/features/google-ads-conversions.md for the setup checklist.
+	 */
+	googleAds?: GoogleAdsConfig;
+}
+
+/** Service-account credentials + Ads destination for Data Manager uploads. */
+export interface GoogleAdsConfig {
+	/** OAuth client — the same one eps-marketing-agent uses. */
+	clientId: string;
+	/** Secret. */
+	clientSecret: string;
+	/** User refresh token minted with the `datamanager` scope. Secret. */
+	refreshToken: string;
+	/** Google Ads account that owns the conversion action. Digits only. */
+	customerId: string;
+	/** Manager (MCC) account the token's user reaches the customer through, if any. */
+	loginCustomerId?: string;
+	/** The "EPS Signup complete" conversion action id. Digits only. */
+	conversionActionId: string;
+}
+
+/**
+ * Reads the Google Ads conversion config. Unset key = feature dark; a key with
+ * missing or malformed companions fails boot, so a half-configured deploy can
+ * never look armed while silently dropping every conversion.
+ * @param env - The process environment.
+ * @returns The validated config, or undefined when the feature is off.
+ */
+/**
+ * Google Ads signup-conversion settings. Same variable names (and OAuth client
+ * + refresh token) as eps-marketing-agent, so one `.env` block serves both;
+ * `GOOGLE_ADS_DEVELOPER_TOKEN` is accepted there but unused here, since the
+ * Data Manager API takes none.
+ * @param env - Process environment.
+ * @returns The config, or undefined unless `GOOGLE_ADS_ENABLED=true`.
+ * @throws When enabled but a value is missing or an id is not numeric.
+ */
+function googleAdsConfig(env: NodeJS.ProcessEnv): GoogleAdsConfig | undefined {
+	if (env.GOOGLE_ADS_ENABLED !== "true") return undefined;
+	const value = (name: string) => env[name]?.trim() || undefined;
+	const id = (name: string) => value(name)?.replace(/-/g, "");
+	const fields = {
+		clientId: ["GOOGLE_ADS_CLIENT_ID", value("GOOGLE_ADS_CLIENT_ID")],
+		clientSecret: ["GOOGLE_ADS_CLIENT_SECRET", value("GOOGLE_ADS_CLIENT_SECRET")],
+		refreshToken: ["GOOGLE_ADS_REFRESH_TOKEN", value("GOOGLE_ADS_REFRESH_TOKEN")],
+		customerId: ["GOOGLE_ADS_CUSTOMER_ID", id("GOOGLE_ADS_CUSTOMER_ID")],
+		conversionActionId: [
+			"GOOGLE_ADS_SIGNUP_CONVERSION_ACTION_ID",
+			id("GOOGLE_ADS_SIGNUP_CONVERSION_ACTION_ID"),
+		],
+	} as const;
+	const missing = Object.values(fields)
+		.filter(([, v]) => !v)
+		.map(([k]) => k);
+	if (missing.length > 0) {
+		throw new Error(`GOOGLE_ADS_ENABLED=true but missing: ${missing.join(", ")}`);
+	}
+	const loginCustomerId = id("GOOGLE_ADS_LOGIN_CUSTOMER_ID");
+	for (const [name, v] of [
+		fields.customerId,
+		fields.conversionActionId,
+		["GOOGLE_ADS_LOGIN_CUSTOMER_ID", loginCustomerId],
+	] as const) {
+		if (v && !/^\d+$/.test(v)) throw new Error(`${name} must be numeric`);
+	}
+	return {
+		clientId: fields.clientId[1]!,
+		clientSecret: fields.clientSecret[1]!,
+		refreshToken: fields.refreshToken[1]!,
+		customerId: fields.customerId[1]!,
+		loginCustomerId,
+		conversionActionId: fields.conversionActionId[1]!,
+	};
 }
 
 /**
@@ -262,9 +339,7 @@ function zohoConfig(
 			.filter(([, v]) => !v)
 			.map(([k]) => k);
 		if (missing.length > 0) {
-			throw new Error(
-				`ZOHO_ENABLED=true but missing: ${missing.join(", ")}`,
-			);
+			throw new Error(`ZOHO_ENABLED=true but missing: ${missing.join(", ")}`);
 		}
 	}
 	// `zohoapis.in` → `accounts.zoho.in`. Only ever a guess about Zoho's own
@@ -493,7 +568,9 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
 		}
 		const monthlyBudgetUsd = Number(env.EPS_CHAT_MONTHLY_BUDGET_USD ?? 0);
 		if (!Number.isFinite(monthlyBudgetUsd) || monthlyBudgetUsd < 0) {
-			throw new Error("EPS_CHAT_MONTHLY_BUDGET_USD must be a non-negative number");
+			throw new Error(
+				"EPS_CHAT_MONTHLY_BUDGET_USD must be a non-negative number",
+			);
 		}
 		const inputPerMTok = Number(env.EPS_CHAT_PRICE_INPUT_PER_MTOK ?? 0);
 		const outputPerMTok = Number(env.EPS_CHAT_PRICE_OUTPUT_PER_MTOK ?? 0);
@@ -556,7 +633,9 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
 				"ACTIVATION_FEE_RECIPIENTS must name at least one mailbox when ACTIVATION_FEE_WEBHOOK_URL is set",
 			);
 		}
-		const bad = recipients.filter((address) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address));
+		const bad = recipients.filter(
+			(address) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address),
+		);
 		if (bad.length > 0) {
 			throw new Error(
 				`ACTIVATION_FEE_RECIPIENTS contains invalid addresses: ${bad.join(", ")}`,
@@ -661,5 +740,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
 		aadhaarRsaPublicKeyProd: aadhaarRsaPublicKey(
 			env.EPS_AADHAAR_RSA_PUBLIC_KEY_PROD,
 		),
+		googleAds: googleAdsConfig(env),
 	};
 }

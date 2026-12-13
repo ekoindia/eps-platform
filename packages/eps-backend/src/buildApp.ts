@@ -4,6 +4,7 @@ import { createRedisKV } from "./store/redis";
 import { createSecretBox, passThroughSecretBox } from "./store/secretbox";
 import { createEkoClient } from "./clients/eko";
 import { createConnectClient } from "./clients/connect";
+import { createGoogleAdsClient } from "./clients/google-ads";
 import { createZohoClient } from "./clients/zoho";
 import { createGitHubClient } from "./clients/github";
 import { createSessions } from "./auth/session";
@@ -116,6 +117,7 @@ export async function buildApp(env: NodeJS.ProcessEnv): Promise<BuiltApp> {
 		auth,
 		connect,
 		zoho: createZohoClient(cfg.zoho),
+		googleAds: cfg.googleAds && createGoogleAdsClient(cfg.googleAds),
 		github: createGitHubClient(cfg.github),
 		sessions: createSessions(cfg, kv, { secretbox }),
 		paletteStore,

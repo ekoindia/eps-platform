@@ -193,6 +193,11 @@ write is overwritten — a one-round-trip window over equivalent data, accepted.
 The store overlays what a sync wrote onto any later read still missing it, so
 a refresh that raced the write cannot cache the Lead without it for a day.
 
+**Google Ads.** When signup completes, the backend reads `gclid` / `gbraid` /
+`wbraid` back out of `First_Visited_URL` and reports a "Signup complete" offline
+conversion. It reads the URL rather than `Ad_ID`, which mixes in non-Google
+click ids. See [google-ads-conversions.md](google-ads-conversions.md).
+
 ## Onboarding refresh
 
 Upstream edits the Lead as each signup step lands. `SignupState` carries

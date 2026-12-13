@@ -12,7 +12,9 @@ import type { ConnectClient } from "../clients/connect";
 import type { EkoClient } from "../clients/eko";
 import { identityOf } from "../clients/eko";
 import type { GitHubClient } from "../clients/github";
+import type { GoogleAdsClient } from "../clients/google-ads";
 import type { ZohoClient } from "../clients/zoho";
+import { createSignupConversionRecorder } from "../signup/ads-conversion";
 import type { Config } from "../config";
 import { openPaletteStore, type PaletteStore } from "../analytics/paletteStore";
 import { buildMeView, deriveStateFromProfile } from "../identity/me";
@@ -76,6 +78,8 @@ export interface Deps {
 	zoho: ZohoClient;
 	sessions: Sessions;
 	kv: KV;
+	/** Present only when `cfg.googleAds` is set; arms the signup conversion. */
+	googleAds?: GoogleAdsClient;
 	github?: GitHubClient;
 	secretbox?: SecretBox;
 	readiness?: () => Promise<boolean>; // Task 7
@@ -746,7 +750,17 @@ export function createApp(deps: Deps): Hono<AppEnv> {
 	if (cfg.devAdminLogin)
 		mountDevAdminLogin(app, { cfg, sessions, securityLog });
 
-	mountSignup(app, { sessions, signup, eko, zoho, cfg, auth });
+	mountSignup(app, {
+		sessions,
+		signup,
+		eko,
+		zoho,
+		cfg,
+		auth,
+		recordSignupConversion:
+			deps.googleAds &&
+			createSignupConversionRecorder({ ads: deps.googleAds, zoho, kv }),
+	});
 	mountTransactions(app, { sessions, eko });
 	// Anonymous by design: the docs "Try it" widget relays partner-supplied keys
 	// to Eko; no session is read and only an allowlist of headers is forwarded.

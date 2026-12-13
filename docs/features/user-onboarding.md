@@ -405,6 +405,10 @@ set successfully), every signup route funnels its response through a `respond()`
 helper (`packages/eps-backend/src/http/signup.ts:81-110`) that upgrades the
 session to a real developer session before returning the response.
 
+Before the upgrade, and independent of it, `respond()` fires the Google Ads
+"Signup complete" conversion for `state.crmLeadId` (fire-and-forget, deduped per
+Lead). See [google-ads-conversions.md](google-ads-conversions.md).
+
 The upgrade flow (`signup.ts`, inside `respond()`):
 
 1. Re-fetch the upstream profile via `eko.getProfile()`.

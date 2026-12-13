@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { attributionFromUrl, truncateUrl } from "./lead-attribution";
+import {
+	adsClickIdsFromUrl,
+	attributionFromUrl,
+	truncateUrl,
+} from "./lead-attribution";
 
 describe("attributionFromUrl", () => {
 	it("derives every field from a Google Ads landing", () => {
@@ -93,5 +97,27 @@ describe("attributionFromUrl, long URLs", () => {
 		// Past the cut, still derived.
 		expect(fields.utm_campaign).toBe("late");
 		expect(fields.Ad_ID).toBe("G1");
+	});
+});
+
+describe("adsClickIdsFromUrl", () => {
+	it("returns every Google click id present", () => {
+		expect(
+			adsClickIdsFromUrl("https://eps.eko.in/?gclid=G1&wbraid=W1&utm_source=x"),
+		).toEqual({ gclid: "G1", wbraid: "W1" });
+		expect(adsClickIdsFromUrl("https://eps.eko.in/?gbraid=B1")).toEqual({
+			gbraid: "B1",
+		});
+	});
+
+	it("returns null for organic, non-Google or unparseable URLs", () => {
+		expect(adsClickIdsFromUrl("https://eps.eko.in/aeps/")).toBeNull();
+		expect(adsClickIdsFromUrl("https://eps.eko.in/?fbclid=F1")).toBeNull();
+		expect(adsClickIdsFromUrl("not a url")).toBeNull();
+	});
+
+	it("drops an id truncateUrl cut through", () => {
+		const stored = truncateUrl(`https://eps.eko.in/?gclid=${"G".repeat(100)}`, 40);
+		expect(adsClickIdsFromUrl(stored)).toBeNull();
 	});
 });
