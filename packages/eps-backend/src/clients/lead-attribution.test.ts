@@ -117,7 +117,10 @@ describe("adsClickIdsFromUrl", () => {
 	});
 
 	it("drops an id truncateUrl cut through", () => {
-		const stored = truncateUrl(`https://eps.eko.in/?gclid=${"G".repeat(100)}`, 40);
+		const stored = truncateUrl(
+			`https://eps.eko.in/?gclid=${"G".repeat(100)}`,
+			40,
+		);
 		expect(adsClickIdsFromUrl(stored)).toBeNull();
 	});
 });

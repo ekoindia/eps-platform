@@ -46,9 +46,9 @@ const INGEST_URL = "https://datamanager.googleapis.com/v1/events:ingest";
 const REFRESH_MARGIN_SEC = 300;
 
 /**
- * Data Manager client on an OAuth refresh-token grant — the same client and
- * token eps-marketing-agent uses, provided the token was minted with the
- * `datamanager` scope. No developer token: the Data Manager API takes none.
+ * Data Manager client on an OAuth refresh-token grant; the token must carry
+ * the `datamanager` scope (`npm run auth:google` mints one). No developer
+ * token: the Data Manager API takes none.
  * The access token is cached in memory and a 401 drops it and retries once,
  * mirroring the Zoho client.
  * @param cfg - The validated `googleAds` config block.

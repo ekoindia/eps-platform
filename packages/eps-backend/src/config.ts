@@ -200,7 +200,7 @@ export interface Config {
 
 /** Service-account credentials + Ads destination for Data Manager uploads. */
 export interface GoogleAdsConfig {
-	/** OAuth client — the same one eps-marketing-agent uses. */
+	/** OAuth client (Desktop app type), as `npm run auth:google` uses it. */
 	clientId: string;
 	/** Secret. */
 	clientSecret: string;
@@ -210,7 +210,7 @@ export interface GoogleAdsConfig {
 	customerId: string;
 	/** Manager (MCC) account the token's user reaches the customer through, if any. */
 	loginCustomerId?: string;
-	/** The "EPS Signup complete" conversion action id. Digits only. */
+	/** The "EPS E-sign agreement complete" conversion action id. Digits only. */
 	conversionActionId: string;
 }
 
@@ -222,10 +222,10 @@ export interface GoogleAdsConfig {
  * @returns The validated config, or undefined when the feature is off.
  */
 /**
- * Google Ads signup-conversion settings. Same variable names (and OAuth client
- * + refresh token) as eps-marketing-agent, so one `.env` block serves both;
- * `GOOGLE_ADS_DEVELOPER_TOKEN` is accepted there but unused here, since the
- * Data Manager API takes none.
+ * Google Ads signup-conversion settings: an OAuth client plus a refresh token
+ * minted by `npm run auth:google` (scripts/get-google-refresh-token.ts).
+ * `GOOGLE_ADS_DEVELOPER_TOKEN` is ignored if present: the Data Manager API
+ * takes none.
  * @param env - Process environment.
  * @returns The config, or undefined unless `GOOGLE_ADS_ENABLED=true`.
  * @throws When enabled but a value is missing or an id is not numeric.
@@ -236,8 +236,14 @@ function googleAdsConfig(env: NodeJS.ProcessEnv): GoogleAdsConfig | undefined {
 	const id = (name: string) => value(name)?.replace(/-/g, "");
 	const fields = {
 		clientId: ["GOOGLE_ADS_CLIENT_ID", value("GOOGLE_ADS_CLIENT_ID")],
-		clientSecret: ["GOOGLE_ADS_CLIENT_SECRET", value("GOOGLE_ADS_CLIENT_SECRET")],
-		refreshToken: ["GOOGLE_ADS_REFRESH_TOKEN", value("GOOGLE_ADS_REFRESH_TOKEN")],
+		clientSecret: [
+			"GOOGLE_ADS_CLIENT_SECRET",
+			value("GOOGLE_ADS_CLIENT_SECRET"),
+		],
+		refreshToken: [
+			"GOOGLE_ADS_REFRESH_TOKEN",
+			value("GOOGLE_ADS_REFRESH_TOKEN"),
+		],
 		customerId: ["GOOGLE_ADS_CUSTOMER_ID", id("GOOGLE_ADS_CUSTOMER_ID")],
 		conversionActionId: [
 			"GOOGLE_ADS_SIGNUP_CONVERSION_ACTION_ID",
@@ -248,7 +254,9 @@ function googleAdsConfig(env: NodeJS.ProcessEnv): GoogleAdsConfig | undefined {
 		.filter(([, v]) => !v)
 		.map(([k]) => k);
 	if (missing.length > 0) {
-		throw new Error(`GOOGLE_ADS_ENABLED=true but missing: ${missing.join(", ")}`);
+		throw new Error(
+			`GOOGLE_ADS_ENABLED=true but missing: ${missing.join(", ")}`,
+		);
 	}
 	const loginCustomerId = id("GOOGLE_ADS_LOGIN_CUSTOMER_ID");
 	for (const [name, v] of [
