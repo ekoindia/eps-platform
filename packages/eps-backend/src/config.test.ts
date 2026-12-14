@@ -630,3 +630,46 @@ describe("EPS_AADHAAR_RSA_PUBLIC_KEY_PROD", () => {
 		}
 	});
 });
+
+describe("loadConfig — google ads conversions", () => {
+	const armed = {
+		...base,
+		GOOGLE_ADS_ENABLED: "true",
+		GOOGLE_ADS_CLIENT_ID: "cid.apps.googleusercontent.com",
+		GOOGLE_ADS_CLIENT_SECRET: "csecret",
+		GOOGLE_ADS_REFRESH_TOKEN: "1//rt",
+		GOOGLE_ADS_DEVELOPER_TOKEN: "ignored",
+		GOOGLE_ADS_CUSTOMER_ID: "123-456-7890",
+		GOOGLE_ADS_SIGNUP_CONVERSION_ACTION_ID: "987654",
+	};
+
+	it("is dark unless GOOGLE_ADS_ENABLED=true", () => {
+		expect(loadConfig(base).googleAds).toBeUndefined();
+		expect(loadConfig({ ...armed, GOOGLE_ADS_ENABLED: "false" }).googleAds).toBeUndefined();
+	});
+
+	it("parses a complete config and strips dashes from ids", () => {
+		expect(loadConfig(armed).googleAds).toEqual({
+			clientId: "cid.apps.googleusercontent.com",
+			clientSecret: "csecret",
+			refreshToken: "1//rt",
+			customerId: "1234567890",
+			loginCustomerId: undefined,
+			conversionActionId: "987654",
+		});
+	});
+
+	it("fails boot when enabled with values missing", () => {
+		expect(() =>
+			loadConfig({ ...armed, GOOGLE_ADS_REFRESH_TOKEN: "", GOOGLE_ADS_SIGNUP_CONVERSION_ACTION_ID: "" }),
+		).toThrowError(
+			"GOOGLE_ADS_ENABLED=true but missing: GOOGLE_ADS_REFRESH_TOKEN, GOOGLE_ADS_SIGNUP_CONVERSION_ACTION_ID",
+		);
+	});
+
+	it("fails boot on a non-numeric id", () => {
+		expect(() => loadConfig({ ...armed, GOOGLE_ADS_LOGIN_CUSTOMER_ID: "abc" })).toThrowError(
+			/GOOGLE_ADS_LOGIN_CUSTOMER_ID must be numeric/,
+		);
+	});
+});

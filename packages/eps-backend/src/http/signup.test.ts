@@ -53,6 +53,7 @@ function harness(
 		cfg?: Config;
 		sessions?: Partial<Sessions>;
 		auth?: Partial<AuthProvider>;
+		recordSignupConversion?: (leadId: string) => Promise<void>;
 	} = {},
 ) {
 	const app = new Hono<AppEnv>();
@@ -108,6 +109,7 @@ function harness(
 		zoho,
 		cfg,
 		auth,
+		recordSignupConversion: overrides.recordSignupConversion,
 	});
 	return app;
 }
@@ -863,4 +865,56 @@ describe("session upgrade on completion", () => {
 			expect(res.headers.get("set-cookie")).toBeNull();
 		},
 	);
+});
+
+describe("google ads signup conversion", () => {
+	const done: SignupState = {
+		...inProgress,
+		status: "done",
+		steps: [],
+		currentRole: null,
+		crmLeadId: "L1",
+	};
+
+	it("records the conversion for the Lead even when the session upgrade bails", async () => {
+		const recordSignupConversion = vi.fn().mockResolvedValue(undefined);
+		const app = harness(
+			"signup",
+			{ getState: vi.fn().mockResolvedValue(done) },
+			{
+				recordSignupConversion,
+				eko: { getProfile: vi.fn().mockResolvedValue({ kind: "error" }) },
+			},
+		);
+		const res = await app.request("/signup/state", withCookie);
+		expect(res.status).toBe(200);
+		expect(recordSignupConversion).toHaveBeenCalledWith("L1");
+	});
+
+	it("never fails or delays the response when recording fails", async () => {
+		const recordSignupConversion = vi
+			.fn()
+			.mockRejectedValue(new Error("google down"));
+		const app = harness(
+			"signup",
+			{ getState: vi.fn().mockResolvedValue(done) },
+			{ recordSignupConversion },
+		);
+		const res = await app.request("/signup/state", withCookie);
+		expect(res.status).toBe(200);
+		expect(res.headers.get("set-cookie")).toBeTruthy();
+	});
+
+	it("does nothing before completion or without a Lead id", async () => {
+		const recordSignupConversion = vi.fn();
+		for (const state of [inProgress, { ...done, crmLeadId: undefined }]) {
+			const app = harness(
+				"signup",
+				{ getState: vi.fn().mockResolvedValue(state) },
+				{ recordSignupConversion },
+			);
+			await app.request("/signup/state", withCookie);
+		}
+		expect(recordSignupConversion).not.toHaveBeenCalled();
+	});
 });

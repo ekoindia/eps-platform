@@ -84,3 +84,30 @@ export function attributionFromUrl(url: string): Record<string, string> {
 		),
 	);
 }
+
+/**
+ * Google Ads click ids in a Lead's `First_Visited_URL`, for the offline
+ * conversion upload. Every one present is returned: Google asks for all
+ * captured ids rather than a single pick.
+ *
+ * A value carrying `TRUNCATION_MARK` is the param `truncateUrl` cut through,
+ * so it is dropped — a partial gclid looks valid and matches nothing.
+ * @param url - The stored first landing URL (possibly truncated).
+ * @returns The ids found, or null when there are none.
+ */
+export function adsClickIdsFromUrl(
+	url: string,
+): { gclid?: string; gbraid?: string; wbraid?: string } | null {
+	let params: URLSearchParams;
+	try {
+		params = new URL(url).searchParams;
+	} catch {
+		return null;
+	}
+	const ids = Object.fromEntries(
+		(["gclid", "gbraid", "wbraid"] as const)
+			.map((key) => [key, params.get(key)?.trim() ?? ""] as const)
+			.filter(([, value]) => value && !value.includes(TRUNCATION_MARK)),
+	);
+	return Object.keys(ids).length > 0 ? ids : null;
+}

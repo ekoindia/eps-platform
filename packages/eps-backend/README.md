@@ -934,6 +934,13 @@ a key matching `/gst/i`, and prints as `—` when the profile carries none.
 | `ZOHO_REFRESH_TOKEN`         | _(unset)_                        | **Secret**. Needs `ZohoCRM.modules.leads.ALL` — a READ-only token 401s on `PATCH /crm/lead`               |
 | `ZOHO_BASE_URL`              | `https://www.zohoapis.in`        | REST API host for the org's data centre. Not a record URL                                                 |
 | `ZOHO_ACCOUNTS_URL`          | _(derived from `ZOHO_BASE_URL`)_ | OAuth accounts host; set for a custom domain or an undeducible DC                                         |
+| `GOOGLE_ADS_ENABLED`         | `false`                          | On = the signup conversion is sent ([setup](../../docs/features/google-ads-conversions.md)); all vars below but the MCC id required |
+| `GOOGLE_ADS_CLIENT_ID`       | _(unset)_                        | OAuth client of type Desktop app. **Secret**                                                              |
+| `GOOGLE_ADS_CLIENT_SECRET`   | _(unset)_                        | **Secret**                                                                                                |
+| `GOOGLE_ADS_REFRESH_TOKEN`   | _(unset)_                        | **Secret**. Mint with `npm run auth:google` (adds the `datamanager` scope; an `adwords`-only token 403s)  |
+| `GOOGLE_ADS_CUSTOMER_ID`     | _(unset)_                        | Ads account owning the conversion action. Dashes allowed                                                  |
+| `GOOGLE_ADS_SIGNUP_CONVERSION_ACTION_ID` | _(unset)_            | "EPS E-sign agreement complete" action id                                                                          |
+| `GOOGLE_ADS_LOGIN_CUSTOMER_ID` | _(unset)_                      | MCC id, when the token's user reaches the account through the manager                                     |
 
 > An n8n `/webhook-test/...` URL only fires while the workflow editor is open
 > and listening. Production must use the `/webhook/...` URL, or every
