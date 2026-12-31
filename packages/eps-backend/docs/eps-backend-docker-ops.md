@@ -51,6 +51,16 @@ Each flag earns its place — dropping one does not always fail loudly:
 Run the `dc` commands from anywhere; they carry absolute paths. Anything in
 this doc using a bare `.env` path means `/data/eps-backend/.env`.
 
+> **`dc` vs `/usr/bin/dc`.** On RHEL/CentOS the GNU desk calculator ships as
+> `dc`. The function above shadows it, but **only while it is defined in your
+> current shell**. Two traps follow: (1) paste the definition as-is — if a
+> backslash line-continuation gets mangled on paste, the function silently fails
+> to define and `dc …` hits the calculator instead (you get `dc: unrecognized
+> option` or a hang, not Compose). (2) `timeout`, `xargs`, `watch`, and a
+> non-interactive script cannot see shell functions — they exec the real
+> `/usr/bin/dc`. In those cases spell out `docker compose -p eps-backend …` in
+> full rather than calling `dc`.
+
 ---
 
 ## 2. Where everything lives
@@ -282,13 +292,20 @@ vi /data/eps-backend/.env && chmod 600 /data/eps-backend/.env
 # 3. Compose-level sanity (syntax/interpolation only — see §5)
 dc config -q
 
-# 4. PREFLIGHT: boot a throwaway container on the new env, don't publish a port
-docker run --rm --network eps-backend_eps-internal \
-  --env-file /data/eps-backend/.env \
-  "$(grep -oP '(?<=^EPS_BACKEND_IMAGE=).*' /data/eps-backend/deploy.env)"
-#    expect: [eps-backend] listening on :8787   → Ctrl-C
-#    a bad config aborts here with "Missing required env vars: …" and the
-#    live container is still untouched
+# 4. PREFLIGHT: boot a throwaway via COMPOSE so .env is parsed exactly like the
+#    live stack. Do NOT use `docker run --env-file` here: its parser keeps
+#    surrounding quotes literally, so a quoted value (e.g.
+#    ACTIVATION_FEE_BANK_ACCOUNT_NUMBER="94…1" or _IFSC) FALSELY fails its
+#    validation even though Compose's `env_file` strips the quotes and the live
+#    container accepts it. `dc run` reads .env the way `up` does.
+#    --no-deps: redis is already up.  -e ANALYTICS_DB_PATH=: in-memory, so the
+#    throwaway never opens the live SQLite file.  No port published.
+dc run --rm --no-deps -e ANALYTICS_DB_PATH= eps-backend
+#    expect: [eps-backend] listening on :8787
+#    then stop it — Ctrl-C can hang on an attached `compose run`; if so, from
+#    another shell:  docker rm -f "$(docker ps -q --filter name=eps-backend-eps-backend-run)"
+#    a bad config aborts immediately with "Missing required env vars: …" or a
+#    validation error, and the live container is still untouched
 
 # 5. Apply
 dc up -d --no-deps --force-recreate eps-backend
