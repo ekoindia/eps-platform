@@ -11971,12 +11971,12 @@ const ALL_API_SPECS: ApiSpec[] = [
 				name: "initiator_id",
 				type: "string",
 				description: "Your registered initiator id (echoed back).",
-				example: "9962981729",
+				example: "5111111111",
 			},
 		],
 		sampleSuccessResponse: {
 			response_status_id: -1,
-			data: { user_code: "20110002", initiator_id: "9962981729" },
+			data: { user_code: "20110002", initiator_id: "5111111111" },
 			response_type_id: 1290,
 			message: "User onboarding successfull",
 			status: 0,
@@ -12187,7 +12187,7 @@ const ALL_API_SPECS: ApiSpec[] = [
 			response_status_id: -1,
 			data: {
 				user_code: "20110341",
-				initiator_id: "9962981729",
+				initiator_id: "5111111111",
 				service_status_list: [
 					{
 						comments: null,
@@ -12321,7 +12321,7 @@ const ALL_API_SPECS: ApiSpec[] = [
 				type: "string",
 				required: true,
 				description: "Registered mobile number for the wallet.",
-				example: "9962981729",
+				example: "5111111111",
 			},
 			{
 				name: "customer_id_type",

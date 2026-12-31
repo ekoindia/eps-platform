@@ -155,7 +155,7 @@ describe("SDK snippets", () => {
 		expect(node).toContain('await client.call("dmt-get-sender"');
 		expect(node).toContain('"customer_id"'); // path token → call param
 		// initiator_id is set once on the client, not per call.
-		expect(node).toContain('initiatorId: "9962981729"');
+		expect(node).toContain('initiatorId: "5111111111"');
 		expect(node).not.toContain('"initiator_id"'); // not a call param anymore
 	});
 
@@ -171,7 +171,7 @@ describe("SDK snippets", () => {
 
 	it("Python SDK names client-level params by their wire name", () => {
 		// The Python constructor is snake_case, unlike the JS camelCase options.
-		expect(toPythonSdk(getSpec)).toContain('initiator_id="9962981729"');
+		expect(toPythonSdk(getSpec)).toContain('initiator_id="5111111111"');
 	});
 
 	it("Go SDK constructs the client and calls by slug with required params", () => {
@@ -185,7 +185,7 @@ describe("SDK snippets", () => {
 	});
 
 	it("Go SDK sets client-level params by their Go field name", () => {
-		expect(toGoSdk(getSpec)).toContain('InitiatorID:  "9962981729"');
+		expect(toGoSdk(getSpec)).toContain('InitiatorID:  "5111111111"');
 	});
 
 	it("toSampleLang falls back to cURL for an SDK-only language", () => {
@@ -205,7 +205,7 @@ describe("SDK snippets", () => {
 	});
 
 	it("Java SDK sets client-level params via the builder", () => {
-		expect(toJavaSdk(getSpec)).toContain('.initiatorId("9962981729")');
+		expect(toJavaSdk(getSpec)).toContain('.initiatorId("5111111111")');
 	});
 
 	it("sdkSampleFor dispatches per language", () => {

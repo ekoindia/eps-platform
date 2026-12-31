@@ -15,7 +15,7 @@ client = EpsClient(
     developer_key="<your_developer_key>",
     access_key="<your_access_key>",
     environment="sandbox",      # or "production"
-    initiator_id="9962981729",  # registered mobile of the API user
+    initiator_id="5111111111",  # registered mobile of the API user
     user_code="20810200",       # retailer/agent code
     timeout=30.0,               # whole-request budget in seconds (default)
 )
@@ -108,7 +108,7 @@ EpsClient(..., debug=False)                       # off, even when EPS_SDK_DEBUG
 A request line looks like this:
 
 ```json
-{"logger":"eps-sdk","ts":"2026-11-23T11:31:25.884Z","event":"request","sdk":"python","sdk_version":"3.1.0","surface":"48eb0cf2","env":"sandbox","call_id":"f020eef5","slug":"bbps-operator-code-circle","attempt":1,"method":"GET","url":"https://staging.eko.in/ekoapi/v3/customer/payment/bbps/recharge/****3210/operator?initiator_id=****1729","headers":{"developer_key":"****wxyz","secret-key":"****","secret-key-timestamp":"1763897485884","content-type":"application/json"},"body":null}
+{"logger":"eps-sdk","ts":"2026-11-23T11:31:25.884Z","event":"request","sdk":"python","sdk_version":"3.1.0","surface":"48eb0cf2","env":"sandbox","call_id":"f020eef5","slug":"bbps-operator-code-circle","attempt":1,"method":"GET","url":"https://staging.eko.in/ekoapi/v3/customer/payment/bbps/recharge/****3210/operator?initiator_id=****1111","headers":{"developer_key":"****wxyz","secret-key":"****","secret-key-timestamp":"1763897485884","content-type":"application/json"},"body":null}
 ```
 
 Events: `init` (once per client), `request` and `response` (per attempt),

@@ -408,7 +408,7 @@ export const COMMON_REQUEST_PARAMS: CommonRequestParam[] = [
 		required: true,
 		description:
 			"Registered mobile number of the API user (see Platform Credentials).",
-		example: "9962981729",
+		example: "5111111111",
 	},
 	{
 		name: "client_ref_id",
