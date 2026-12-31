@@ -89,7 +89,7 @@ export interface SdkDebugGuide {
 
 /** One debug `request` line, as every SDK prints it (masked). */
 export const DEBUG_SAMPLE_LINE =
-	'{"logger":"eps-sdk","ts":"2026-11-23T11:31:25.884Z","event":"request","sdk":"js","sdk_version":"3.1.0","surface":"48eb0cf2","env":"sandbox","call_id":"f020eef5","slug":"bbps-operator-code-circle","attempt":1,"method":"GET","url":"https://staging.eko.in/ekoapi/v3/customer/payment/bbps/recharge/****3210/operator?initiator_id=****1729","headers":{"developer_key":"****wxyz","secret-key":"****","secret-key-timestamp":"1763897485884","content-type":"application/json"},"body":null}';
+	'{"logger":"eps-sdk","ts":"2026-11-23T11:31:25.884Z","event":"request","sdk":"js","sdk_version":"3.1.0","surface":"48eb0cf2","env":"sandbox","call_id":"f020eef5","slug":"bbps-operator-code-circle","attempt":1,"method":"GET","url":"https://staging.eko.in/ekoapi/v3/customer/payment/bbps/recharge/****3210/operator?initiator_id=****1111","headers":{"developer_key":"****wxyz","secret-key":"****","secret-key-timestamp":"1763897485884","content-type":"application/json"},"body":null}';
 
 /** The language-neutral facts of debug mode, shown on every guide. */
 export const DEBUG_POINTS: string[] = [

@@ -58,7 +58,7 @@ import { EpsClient } from "@ekoindia/eps-sdk";
 const client = new EpsClient({
 	developerKey: process.env.EPS_DEVELOPER_KEY,
 	accessKey: process.env.EPS_ACCESS_KEY, // server-side secret
-	initiatorId: "9962981729", // your registered mobile; injected into every call
+	initiatorId: "5111111111", // your registered mobile; injected into every call
 	environment: "sandbox", // or "production"
 });
 
@@ -164,7 +164,7 @@ new EpsClient({ ...options, debug: false }); // off, even when EPS_SDK_DEBUG is 
 A request line looks like this:
 
 ```json
-{"logger":"eps-sdk","ts":"2026-11-23T11:31:25.884Z","event":"request","sdk":"js","sdk_version":"3.1.0","surface":"48eb0cf2","env":"sandbox","call_id":"f020eef5","slug":"bbps-operator-code-circle","attempt":1,"method":"GET","url":"https://staging.eko.in/ekoapi/v3/customer/payment/bbps/recharge/****3210/operator?initiator_id=****1729","headers":{"developer_key":"****wxyz","secret-key":"****","secret-key-timestamp":"1763897485884","content-type":"application/json"},"body":null}
+{"logger":"eps-sdk","ts":"2026-11-23T11:31:25.884Z","event":"request","sdk":"js","sdk_version":"3.1.0","surface":"48eb0cf2","env":"sandbox","call_id":"f020eef5","slug":"bbps-operator-code-circle","attempt":1,"method":"GET","url":"https://staging.eko.in/ekoapi/v3/customer/payment/bbps/recharge/****3210/operator?initiator_id=****1111","headers":{"developer_key":"****wxyz","secret-key":"****","secret-key-timestamp":"1763897485884","content-type":"application/json"},"body":null}
 ```
 
 Events: `init` (once per client), `request` and `response` (per attempt),

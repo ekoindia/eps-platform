@@ -6,7 +6,7 @@
         developer_key="...",
         access_key="...",
         environment="sandbox",
-        initiator_id="9962981729",
+        initiator_id="5111111111",
     )
     sender = client.call("dmt-get-sender", {"customer_id": "9123456789"})
 
